@@ -52,7 +52,7 @@ body{margin:0;min-height:100vh;font-family:Vazirmatn,Tahoma,sans-serif;color:#ff
 @keyframes snowFall{0%{transform:translate3d(0,-12vh,0) rotate(0);opacity:0}12%{opacity:.95}88%{opacity:.85}100%{transform:translate3d(var(--sway),118vh,0) rotate(360deg);opacity:0}}
 .fog{position:absolute;inset:15% -30%;background:linear-gradient(90deg,transparent,#ffffff20 25%,#ffffff44 50%,#ffffff20 75%,transparent);filter:blur(22px);animation:fogDrift 18s ease-in-out infinite alternate}
 @keyframes fogDrift{from{transform:translateX(-12%);opacity:.35}to{transform:translateX(12%);opacity:.8}}
-.wrap{max-width:980px;margin:24px auto;padding:16px}
+.wrap{width:min(96vw,1500px);max-width:1500px;margin:20px auto;padding:18px}
 .panel{background:rgba(12,28,40,.34);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:25px;box-shadow:0 18px 55px #07152244;padding:22px}
 header{text-align:center;margin-bottom:18px}
 h1{font-size:clamp(23px,4vw,34px);margin:0 0 5px;font-weight:800}
@@ -83,6 +83,13 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
 .day .range{font-size:17px;font-weight:700;margin:5px}
 .note{font-size:12px;color:#d4e4eb;text-align:center;margin-top:18px;line-height:1.9}.extraGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.infoCard{background:#ffffff12;border:1px solid #ffffff24;border-radius:18px;padding:15px;min-width:0}.infoCard h3{font-size:15px;margin:0 0 12px}.sunTimes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sunItem{background:#ffffff12;border-radius:13px;padding:11px;text-align:center}.sunItem b{display:block;font-size:19px;margin-top:4px}.humidityWrap{display:flex;align-items:center;gap:15px}.humidityCylinder{width:46px;height:142px;border:2px solid #b9f5d6;border-radius:25px;padding:4px;display:flex;align-items:flex-end;overflow:hidden;background:#061b1b66;box-shadow:inset 0 0 12px #0005}.humidityFill{width:100%;height:0%;border-radius:18px;background:linear-gradient(0deg,#087d42,#19c76c,#8bffc0);transition:height .7s ease;box-shadow:0 0 16px #27e77b88}.humidityScale{font-size:12px;color:#d7eee2;line-height:1.9}.humidityScale strong{font-size:25px;color:#a6ffd0}.chartGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.chartCard{background:#ffffff12;border:1px solid #ffffff24;border-radius:18px;padding:14px;min-width:0}.chartCard h3{font-size:14px;margin:0 0 10px}.chartBox{height:220px;position:relative}.day small{display:block;color:#e3edf2;line-height:1.7}@media(max-width:620px){.extraGrid,.chartGrid{grid-template-columns:1fr}.chartBox{height:210px}.humidityCylinder{height:125px}}
 
+@media(min-width:1100px){
+ .days{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .extraGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .v2Grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1500px){.wrap{padding:22px}.panel{padding:26px}.v2Section{padding:20px}}
 /* V2.0 signature features */
 .v2Section{margin-top:18px;padding:17px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff27}
 .v2Section h2{font-size:18px;margin:0 0 7px}.v2Lead{font-size:12px;color:#dcebf1;line-height:1.9;margin:0 0 13px}
