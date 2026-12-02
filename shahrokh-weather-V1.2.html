@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آب‌وهوای ایران — نقشه تعاملی</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--glass:rgba(255,255,255,.13);--line:rgba(255,255,255,.22);--green:#42df9b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Vazirmatn,Tahoma,sans-serif;color:#fff;background:transparent;overflow-x:hidden}
+#sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(160deg,#326b83,#182d48 75%);transition:background 1s}
+#sky.sunny{background:linear-gradient(160deg,#54b9d1,#f0b968 95%)}
+#sky.cloudy{background:linear-gradient(160deg,#627d91,#293d55 90%)}
+#sky.rainy{background:linear-gradient(160deg,#253d58,#101c31 90%)}
+#sky.snowy{background:linear-gradient(160deg,#9bbdce,#536e88 90%)}
+#sky.foggy{background:linear-gradient(160deg,#9aabb2,#566b78 90%)}
+#sky.night{background:linear-gradient(160deg,#101d3c,#17284a 58%,#080f24 100%)}
+#sky.night .cloud{background:linear-gradient(180deg,#b9c9dcaa,#687d9b99 75%,#40557488)}
+.moon{position:absolute;width:82px;height:82px;top:10%;left:13%;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff 0%,#e7f0ff 48%,#b8cce8 100%);box-shadow:0 0 25px 8px #c5dcff55,0 0 80px 25px #9bbdff33;animation:moonGlow 5s ease-in-out infinite}
+.moon:after{content:"";position:absolute;width:78px;height:78px;left:22px;top:-9px;border-radius:50%;background:#17284a}
+@keyframes moonGlow{50%{filter:brightness(1.12);box-shadow:0 0 35px 12px #c5dcff66,0 0 95px 32px #9bbdff44}}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 7px 2px #dceaffaa;animation:twinkle 2.5s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.25;transform:scale(.7)}to{opacity:1;transform:scale(1.35)}}
+#weatherFx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.wrap{position:relative;z-index:1}
+.sun{position:absolute;width:118px;height:118px;border-radius:50%;top:9%;left:12%;
+ background:radial-gradient(circle at 34% 32%,#fffde0 0 8%,#fff0a5 22%,#ffd45f 66%,#ffb83d 100%);
+ box-shadow:0 0 0 13px #ffe58a20,0 0 0 30px #ffe58a12,0 0 65px 25px #ffd36b99,0 0 140px 55px #ffd36b55;
+ animation:sunGlow 4s ease-in-out infinite,sunBob 8s ease-in-out infinite}
+.sun:before,.sun:after{content:"";position:absolute;inset:-22px;border:2px solid #ffe79a55;border-radius:50%;animation:sunRays 18s linear infinite}
+.sun:after{inset:-37px;border-color:#ffe79a30;animation-duration:28s;animation-direction:reverse}
+@keyframes sunGlow{50%{filter:brightness(1.13);box-shadow:0 0 0 18px #ffe58a22,0 0 0 38px #ffe58a13,0 0 85px 32px #ffd36bcc,0 0 160px 65px #ffd36b66}}
+@keyframes sunBob{50%{translate:0 -12px}100%{translate:0 0}}
+@keyframes sunRays{to{transform:rotate(360deg)}}
+.cloud{position:absolute;top:17%;left:-260px;width:160px;height:48px;border-radius:50px;
+ background:linear-gradient(180deg,#ffffffdf 0%,#e7f2f5b8 65%,#cbdce477 100%);
+ filter:drop-shadow(0 10px 18px #10283a33);animation:cloudDrift 38s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud:before{width:76px;height:76px;top:-39px;left:25px}
+.cloud:after{width:94px;height:83px;top:-46px;left:67px}
+.cloud.c2{top:35%;transform:scale(.72);animation-duration:53s;animation-delay:-27s;opacity:.72}
+.cloud.c3{top:57%;transform:scale(.5);animation-duration:67s;animation-delay:-13s;opacity:.48}
+@keyframes cloudDrift{from{left:-280px}to{left:calc(100% + 280px)}}
+.precip{position:absolute;inset:0;overflow:hidden}
+.drop,.flake{position:absolute;top:-15%;left:var(--x);opacity:0;animation:rainFall var(--dur) linear var(--delay) infinite;will-change:transform,opacity}
+.drop{width:2px;height:27px;border-radius:4px;background:linear-gradient(transparent,#d8f4ff 28%,#eafaff);transform:rotate(13deg);filter:drop-shadow(0 0 4px #bdeaffaa)}
+@keyframes rainFall{0%{transform:translate3d(0,-12vh,0) rotate(13deg);opacity:0}8%{opacity:.82}88%{opacity:.7}100%{transform:translate3d(-55px,118vh,0) rotate(13deg);opacity:0}}
+.flake{width:var(--size,6px);height:var(--size,6px);border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #fff9;animation-name:snowFall}
+@keyframes snowFall{0%{transform:translate3d(0,-12vh,0) rotate(0);opacity:0}12%{opacity:.95}88%{opacity:.85}100%{transform:translate3d(var(--sway),118vh,0) rotate(360deg);opacity:0}}
+.fog{position:absolute;inset:15% -30%;background:linear-gradient(90deg,transparent,#ffffff20 25%,#ffffff44 50%,#ffffff20 75%,transparent);filter:blur(22px);animation:fogDrift 18s ease-in-out infinite alternate}
+@keyframes fogDrift{from{transform:translateX(-12%);opacity:.35}to{transform:translateX(12%);opacity:.8}}
+.wrap{max-width:980px;margin:24px auto;padding:16px}
+.panel{background:rgba(12,28,40,.34);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:25px;box-shadow:0 18px 55px #07152244;padding:22px}
+header{text-align:center;margin-bottom:18px}
+h1{font-size:clamp(23px,4vw,34px);margin:0 0 5px;font-weight:800}
+.sub{color:#e1edf2;font-size:13px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+select,input,button{font:inherit}
+select,input{width:100%;padding:12px 13px;border-radius:14px;border:1px solid #ffffff3d;background:#ffffff17;color:#fff;outline:none}
+select option{color:#172b36;background:#fff}
+input::-webkit-calendar-picker-indicator{filter:invert(1)}
+button{border:1px solid #8fffc733;border-radius:14px;padding:11px 16px;color:#052c20;font-weight:800;background:linear-gradient(135deg,#7bf0b7,#25c982);cursor:pointer;box-shadow:0 7px 22px #18bd7940;transition:.2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.06)}
+button:disabled{opacity:.5;cursor:wait;transform:none}
+.now{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:18px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff25}
+.city{font-size:23px;font-weight:800}
+.desc{color:#e5f1f5;margin-top:3px}
+.temp{font-size:clamp(42px,8vw,68px);font-weight:700;line-height:1}
+.meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.chip{background:#ffffff16;border:1px solid #ffffff20;border-radius:30px;padding:8px 12px;font-size:13px}
+.hourTitle{display:flex;align-items:center;justify-content:space-between;margin:23px 2px 10px}
+.hourTitle h2{font-size:17px;margin:0}
+.hourly{display:flex;gap:10px;overflow-x:auto;padding:3px 2px 12px;scrollbar-width:thin}
+.hour{min-width:94px;text-align:center;padding:12px 8px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff20}
+.hour b{display:block;font-size:18px;margin:5px 0}
+.hour small{color:#d7e6ed}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.day{padding:14px 10px;text-align:center;border-radius:17px;background:#ffffff12;border:1px solid #ffffff20}
+.day strong{display:block;margin-bottom:6px}
+.day .range{font-size:17px;font-weight:700;margin:5px}
+.note{font-size:12px;color:#d4e4eb;text-align:center;margin-top:18px;line-height:1.9}
+.status{min-height:24px;text-align:center;color:#e5f5ee;font-size:13px;margin-top:10px}
+@media(max-width:620px){.wrap{padding:10px;margin:8px auto}.panel{padding:15px}.controls{grid-template-columns:1fr 1fr}.controls>*:last-child{grid-column:span 2}.days{gap:6px}.day{padding:11px 5px}.now{padding:14px}}
+
+.mapPanel{margin-top:16px}.mapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mapHead h2{font-size:18px;margin:0}.mapActions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mapActions button{font-size:13px;padding:9px 13px}.mapActions .secondary{background:linear-gradient(135deg,#d9e8ff,#9db9e8);color:#15243b;box-shadow:0 7px 22px #7899c540}.mapHint{font-size:12px;color:#d9e8ef;line-height:1.8;margin:8px 0 0}.mapFrame{height:420px;overflow:hidden;border-radius:18px;border:1px solid #ffffff35;position:relative;z-index:2}#weatherMap{height:100%;width:100%;background:#dce7ed}.leaflet-container{font-family:Vazirmatn,Tahoma,sans-serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#142b3b;color:#fff}.leaflet-popup-content{line-height:1.9;margin:10px 13px}.leaflet-control-attribution{font-size:9px}.wx-marker{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:#102b3bdc;border:2px solid #ffffffdd;box-shadow:0 3px 14px #0008;font-size:21px}.wx-marker .drops{position:absolute;left:8px;right:8px;bottom:-12px;display:flex;justify-content:space-around;pointer-events:none}.wx-marker .drops i{display:block;width:2px;height:9px;border-radius:4px;background:#a9eaff;animation:markerRain .65s infinite}.wx-marker .drops i:nth-child(2){animation-delay:.2s}.wx-marker .drops i:nth-child(3){animation-delay:.4s}.wx-marker.snowy .drops i{width:auto;height:auto;background:none;color:#fff;font-style:normal;font-size:11px;animation:markerSnow 2.4s linear infinite}.wx-marker.snowy .drops i:nth-child(2){animation-delay:.7s}.wx-marker.snowy .drops i:nth-child(3){animation-delay:1.3s}.wx-marker.sunny{background:#9b6b16dd}.wx-marker.cloudy{background:#526a7bdd}.wx-marker.foggy{background:#71818bdd}@keyframes markerRain{50%{transform:translateY(4px);opacity:.5}}@keyframes markerSnow{to{transform:translateY(8px) rotate(90deg);opacity:.35}}.leaflet-div-icon{background:transparent;border:0}.leaflet-control-layers{border-radius:12px!important}.leaflet-control-zoom a{color:#163047!important}
+button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.96)}
+@media(max-width:620px){.mapFrame{height:340px}.mapActions button{flex:1}}
+</style>
+</head>
+<body>
+<div id="sky" class="cloudy"></div><div id="weatherFx"></div>
+<main class="wrap"><section class="panel">
+<header><h1>آب‌وهوای مراکز استان‌های ایران</h1><div class="sub">پیش‌بینی ساعتی و روزانه تا ۳ روز آینده</div></header>
+<div class="controls">
+<select id="city" aria-label="انتخاب شهر"></select>
+<input id="dateTime" type="datetime-local" aria-label="انتخاب تاریخ و ساعت">
+<button id="go">نمایش آب‌وهوا</button>
+</div>
+<section class="mapPanel panel">
+ <div class="mapHead"><h2>نقشه زنده آب‌وهوای ایران</h2><span class="sub" id="mapStatus">وضعیت آب‌وهوای مراکز استان‌ها</span></div>
+ <div class="mapActions">
+  <button id="locateBtn" type="button">📍 موقعیت مکانی من</button>
+  <button id="resetMapBtn" class="secondary" type="button">نمایش سراسر ایران</button>
+  <button id="soundToggle" class="secondary" type="button" aria-pressed="true">🔊 صدای دکمه: روشن</button>
+ </div>
+ <div class="mapFrame"><div id="weatherMap" aria-label="نقشه تعاملی آب‌وهوای ایران"></div></div>
+ <p class="mapHint">برای دیدن آب‌وهوا در یک محله، روی همان نقطه از نقشه بزن. برای نمای ماهواره‌ای از دکمه لایه‌ها روی نقشه استفاده کن. موقعیت مکانی فقط با فشردن دکمه بالا درخواست می‌شود.</p>
+</section>
+<section class="now">
+<div><div class="city" id="cityName">—</div><div class="desc" id="description">در حال دریافت اطلاعات…</div><div class="meta" id="details"></div></div>
+<div class="temp" id="temperature">—°</div>
+</section>
+<div class="hourTitle"><h2>پیش‌بینی ساعت‌های نزدیک</h2><small id="updated"></small></div>
+<div class="hourly" id="hourly"></div>
+<div class="hourTitle"><h2>سه روز آینده</h2><small>کمینه / بیشینه</small></div>
+<div class="days" id="days"></div>
+<div class="status" id="status" role="status"></div>
+
+</section></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const cities=[
+['آذربایجان شرقی','تبریز',38.0962,46.2738],['آذربایجان غربی','ارومیه',37.5527,45.0761],['اردبیل','اردبیل',38.2498,48.2933],['اصفهان','اصفهان',32.6546,51.668],['البرز','کرج',35.8400,50.9391],['ایلام','ایلام',33.6374,46.4227],['بوشهر','بوشهر',28.9234,50.8203],['تهران','تهران',35.6892,51.389],['چهارمحال و بختیاری','شهرکرد',32.3256,50.8644],['خراسان جنوبی','بیرجند',32.8663,59.2211],['خراسان رضوی','مشهد',36.2972,59.6067],['خراسان شمالی','بجنورد',37.4747,57.329],['خوزستان','اهواز',31.3183,48.6706],['زنجان','زنجان',36.6736,48.4787],['سمنان','سمنان',35.5769,53.395],['سیستان و بلوچستان','زاهدان',29.4963,60.8629],['فارس','شیراز',29.5918,52.5837],['قزوین','قزوین',36.2688,50.0041],['قم','قم',34.6416,50.8746],['کردستان','سنندج',35.3149,46.9988],['کرمان','کرمان',30.2839,57.0834],['کرمانشاه','کرمانشاه',34.3142,47.065],['کهگیلویه و بویراحمد','یاسوج',30.6682,51.5879],['گلستان','گرگان',36.8456,54.4393],['گیلان','رشت',37.2808,49.5832],['لرستان','خرم‌آباد',33.4878,48.3558],['مازندران','ساری',36.5633,53.0601],['مرکزی','اراک',34.0917,49.6892],['هرمزگان','بندرعباس',27.1865,56.2808],['همدان','همدان',34.7989,48.515],['یزد','یزد',31.8974,54.3569]
+];
+const $=id=>document.getElementById(id);
+const citySel=$('city');cities.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=c[1]+' — '+c[0];citySel.append(o)});
+let selectedPoint=null, map=null, cityMarkers=[], satelliteLayer=null, streetLayer=null, selectedPin=null, soundOn=true, audioCtx=null;
+const iranBounds=[[24,43],[40,64]];
+function initMap(){
+ if(!window.L){$('mapStatus').textContent='نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.';return}
+ map=L.map('weatherMap',{scrollWheelZoom:true}).setView([32.4,53.7],5);
+ streetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+ satelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+ streetLayer.addTo(map);L.control.layers({'نقشه خیابانی':streetLayer,'ماهواره‌ای':satelliteLayer},null,{position:'topright'}).addTo(map);
+ map.on('click',e=>chooseMapPoint(e.latlng));
+ setTimeout(()=>map.invalidateSize(),250);
+}
+function playPop(){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(620,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(300,audioCtx.currentTime+.075);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.008);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.095);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.1)}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.closest('button'))playPop()});
+function markerIcon(code){const k=weatherKind(code),em=icon[code]||'🌡️',trail=k==='rainy'?'<div class="drops"><i></i><i></i><i></i></div>':k==='snowy'?'<div class="drops"><i>❄</i><i>❄</i><i>❄</i></div>':'';return L.divIcon({className:'',html:`<div class="wx-marker ${k}"><span>${em}</span>${trail}</div>`,iconSize:[42,52],iconAnchor:[21,24]})}
+async function chooseMapPoint(point){
+ const lat=point.lat, lon=point.lng;
+ if(lat<24 || lat>40 || lon<43 || lon>64){$('mapStatus').textContent='لطفاً یک نقطه داخل محدوده ایران انتخاب کن.';return}
+ selectedPoint={lat,lon,label:'در حال شناسایی شهر…'};
+ if(selectedPin)map.removeLayer(selectedPin);
+ selectedPin=L.marker([lat,lon],{title:'موقعیت انتخاب‌شده'}).addTo(map).bindPopup('در حال شناسایی نام شهر…').openPopup();
+ $('mapStatus').textContent='در حال شناسایی شهر و منطقه…';
+ let label='موقعیت انتخاب‌شده';
+ try{
+  const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&addressdetails=1&accept-language=fa`;
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('reverse geocoding unavailable');
+  const place=await response.json(), a=place.address||{};
+  label=a.city||a.town||a.village||a.municipality||a.county||a.suburb||a.state_district||a.state||place.name||'موقعیت انتخاب‌شده';
+  if(a.state && a.state!==label)label+=`، ${a.state}`;
+ }catch(err){console.warn('Reverse geocoding:',err);label=`نقطه روی نقشه (${lat.toFixed(3)}, ${lon.toFixed(3)})`}
+ selectedPoint={lat,lon,label};
+ const old=$('city').querySelector('option[value="custom"]');if(old)old.remove();
+ const option=document.createElement('option');option.value='custom';option.textContent=label+' — نقطه انتخابی';$('city').append(option);$('city').value='custom';
+ selectedPin.setPopupContent(`<b>${label}</b><br><small>موقعیت انتخاب‌شده روی نقشه</small>`).openPopup();
+ $('mapStatus').textContent='مکان انتخاب‌شده: '+label;
+ await loadAt(lat,lon,label);
+}
+async function loadCityWeatherOnMap(){
+ try{
+  const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,precipitation,cloud_cover&timezone=auto`;
+  const r=await fetch(u);if(!r.ok)throw Error('map weather');const data=await r.json();const rows=Array.isArray(data)?data:[data];
+  rows.forEach((d,i)=>{const c=cities[i],cur=d.current;if(!cur)return;const m=L.marker([c[2],c[3]],{icon:markerIcon(cur.weather_code)}).addTo(map);m.bindPopup(`<b>${c[1]}</b><br>${icon[cur.weather_code]||'🌡️'} ${weatherText[cur.weather_code]||'وضعیت نامشخص'}<br>دما: ${Math.round(cur.temperature_2m)}°C<br>بارش: ${cur.precipitation??0} mm<br><small>برای انتخاب این شهر بزن</small>`);m.on('click',()=>{selectedPoint=null;citySel.value=i;load()});cityMarkers.push(m)});
+  $('mapStatus').textContent='آب‌وهوای فعلی ۳۱ مرکز استان روی نقشه';
+ }catch(e){$('mapStatus').textContent='نمایش وضعیت شهرها روی نقشه موقتاً در دسترس نیست.';console.warn(e)}
+}
+
+const pad=n=>String(n).padStart(2,'0');
+function tehranInputDate(d){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(d);
+ const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return `${v.year}-${v.month}-${v.day}T${v.hour}:00`;
+}
+function wallClockValue(value){
+ const m=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+ return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):NaN;
+}
+const now=new Date();$('dateTime').value=tehranInputDate(now);
+const weatherText={0:'آسمان صاف',1:'عمدتاً صاف',2:'نیمه‌ابری',3:'ابری',45:'مه‌آلود',48:'مه یخ‌زده',51:'نم‌نم باران',53:'باران ریز',55:'باران ریز شدید',61:'باران کم',63:'باران',65:'باران شدید',71:'برف کم',73:'برف',75:'برف شدید',80:'رگبار پراکنده',81:'رگبار',82:'رگبار شدید',95:'رعدوبرق',96:'رعدوبرق و تگرگ',99:'رعدوبرق شدید'};
+const icon={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌦️',63:'🌧️',65:'🌧️',71:'🌨️',73:'❄️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️'};
+function weatherKind(code){if([71,73,75,77,85,86].includes(code))return'snowy';if([51,53,55,61,63,65,80,81,82,95,96,99].includes(code))return'rainy';if([45,48].includes(code))return'foggy';if(code===0||code===1)return'sunny';return'cloudy'}
+function fx(kind,isDay){
+ $('sky').className=kind+(isDay?'':' night');const f=$('weatherFx');f.innerHTML='';
+ if(!isDay){f.innerHTML='<div class="moon"></div>';for(let i=0;i<42;i++){const st=document.createElement('i');st.className='star';st.style.left=(Math.random()*100)+'%';st.style.top=(Math.random()*75)+'%';st.style.animationDelay=(Math.random()*3)+'s';st.style.opacity=.35+Math.random()*.65;f.appendChild(st)}}
+ if(kind==='sunny'&&isDay)f.innerHTML='<div class="sun"></div>';
+ if(['cloudy','rainy','snowy','foggy'].includes(kind)){
+  f.insertAdjacentHTML('beforeend','<div class="cloud"></div><div class="cloud c2"></div><div class="cloud c3"></div>');
+ }
+ if(kind==='foggy')f.insertAdjacentHTML('beforeend','<div class="fog"></div>');
+ if(kind==='rainy'||kind==='snowy'){
+  const p=document.createElement('div');p.className='precip';
+  const count=kind==='rainy'?105:65;
+  for(let i=0;i<count;i++){
+   const particle=document.createElement('i');particle.className=kind==='rainy'?'drop':'flake';
+   particle.style.setProperty('--x',(Math.random()*100)+'%');
+   particle.style.setProperty('--dur',(kind==='rainy'?(0.55+Math.random()*0.9):(5+Math.random()*8))+'s');
+   particle.style.setProperty('--delay',(-Math.random()*(kind==='rainy'?2:13))+'s');
+   particle.style.setProperty('--sway',(Math.random()*120-60)+'px');
+   if(kind==='snowy')particle.style.setProperty('--size',(3+Math.random()*6)+'px');
+   p.appendChild(particle);
+  }
+  f.appendChild(p);
+ }
+}
+function fmtTime(s){return s.slice(11,16)}
+function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('fa-IR',{weekday:'long',day:'numeric',month:'short'})}
+function n(v){return Math.round(v)}
+async function load(){
+ if(citySel.value==='custom' && selectedPoint){return loadAt(selectedPoint.lat,selectedPoint.lon,selectedPoint.label)}
+ const c=cities[+citySel.value];selectedPoint=null;if(selectedPin){map.removeLayer(selectedPin);selectedPin=null}return loadAt(c[2],c[3],c[1],c);
+}
+async function loadAt(latitude,longitude,label,cityRecord=null){
+ const c=cityRecord||[ '',label,latitude,longitude],dt=$('dateTime').value;
+ if(!dt){$('status').textContent='لطفاً تاریخ و ساعت را انتخاب کن.';return}
+ const selectedValue=wallClockValue(dt);if(!Number.isFinite(selectedValue))return;
+ $('go').disabled=true;$('status').textContent='در حال دریافت پیش‌بینی…';
+ try{
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto`;
+ const res=await fetch(url);if(!res.ok)throw Error('پاسخ سرویس آب‌وهوا ناموفق بود');const data=await res.json();
+ const times=data.hourly.time;
+ const firstHour=wallClockValue(times[0]),lastHour=wallClockValue(times[times.length-1]);
+ if(selectedValue<firstHour||selectedValue>lastHour){
+  $('status').textContent='';
+  return;
+ }
+ const idx=times.reduce((best,t,i)=>Math.abs(wallClockValue(t)-selectedValue)<Math.abs(wallClockValue(times[best])-selectedValue)?i:best,0);
+ const selectedLabel=times[idx];
+ const code=data.hourly.weather_code[idx],kind=weatherKind(code),temp=n(data.hourly.temperature_2m[idx]);
+ const isDay=Number(data.hourly.is_day?.[idx] ?? 1)===1;
+ const weatherIcon=(w,d)=>!d?({0:'🌙',1:'🌙',2:'☁️🌙',3:'☁️🌙'}[w]||icon[w]||'🌡️'):(icon[w]||'🌡️');
+ fx(kind,isDay);$('cityName').textContent=label;$('description').textContent=weatherIcon(code,isDay)+' '+(weatherText[code]||'وضعیت نامشخص');
+ $('temperature').textContent=temp+'°';
+ $('details').innerHTML=`<span class="chip">🌡️ حس‌شده: ${n(data.hourly.apparent_temperature[idx])}°</span><span class="chip">💧 رطوبت: ${data.hourly.relative_humidity_2m[idx]}٪</span><span class="chip">💨 باد: ${n(data.hourly.wind_speed_10m[idx])} km/h</span><span class="chip">🌧️ احتمال بارش: ${data.hourly.precipitation_probability[idx]??0}٪</span>`;
+ $('updated').textContent='زمان پیش‌بینی: '+new Date(wallClockValue(selectedLabel)).toLocaleString('fa-IR',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'});
+ const hourStart=Math.max(0,idx-3),hourEnd=Math.min(times.length,idx+10);$('hourly').innerHTML='';
+ for(let i=hourStart;i<hourEnd;i++){let el=document.createElement('div');el.className='hour';el.innerHTML=`<small>${fmtTime(times[i])}</small><b>${weatherIcon(data.hourly.weather_code[i],Number(data.hourly.is_day?.[i] ?? 1)===1)} ${n(data.hourly.temperature_2m[i])}°</b><small>💧 ${data.hourly.precipitation_probability[i]??0}٪</small>`;$('hourly').append(el)}
+ $('days').innerHTML='';for(let i=0;i<Math.min(3,data.daily.time.length);i++){let el=document.createElement('div');el.className='day';let dc=data.daily.weather_code[i];el.innerHTML=`<strong>${fmtDate(data.daily.time[i])}</strong><div style="font-size:27px">${icon[dc]||'🌡️'}</div><div>${weatherText[dc]||'—'}</div><div class="range">${n(data.daily.temperature_2m_max[i])}° / ${n(data.daily.temperature_2m_min[i])}°</div><small>بیشینه / کمینه</small>`;$('days').append(el)}
+ $('status').textContent='اطلاعات با موفقیت به‌روز شد.';
+ }catch(e){$('status').textContent='دریافت اطلاعات انجام نشد. اتصال اینترنت یا دسترسی به api.open-meteo.com را بررسی و دوباره تلاش کن.';console.error(e)}
+ finally{$('go').disabled=false}
+}
+function requestUserLocation(){
+ if(!navigator.geolocation){$('status').textContent='این مرورگر از موقعیت مکانی پشتیبانی نمی‌کند.';return}
+ $('status').textContent='در انتظار اجازه و دریافت موقعیت مکانی…';
+ navigator.geolocation.getCurrentPosition(pos=>{const lat=pos.coords.latitude,lon=pos.coords.longitude;selectedPoint={lat,lon,label:'موقعیت مکانی شما'};map.setView([lat,lon],13);loadAt(lat,lon,'موقعیت مکانی شما');},err=>{
+  const msg=err.code===1?'دسترسی موقعیت مکانی رد شده است. از تنظیمات مرورگر، مجوز Location این سایت را روی Allow بگذار و دوباره دکمه را بزن.':err.code===2?'موقعیت مکانی در دسترس نیست؛ GPS یا سرویس مکان‌یابی دستگاه را بررسی کن.':'دریافت موقعیت بیش از حد طول کشید؛ دوباره تلاش کن.';
+  $('status').textContent=msg;
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('locateBtn').addEventListener('click',requestUserLocation);
+$('resetMapBtn').addEventListener('click',()=>{selectedPoint=null;if(selectedPin){map.removeLayer(selectedPin);selectedPin=null}const custom=$('city').querySelector('option[value="custom"]');if(custom)custom.remove();map.fitBounds(iranBounds);citySel.value=0;load()});
+$('soundToggle').addEventListener('click',()=>{soundOn=!soundOn;$('soundToggle').textContent=soundOn?'🔊 صدای دکمه: روشن':'🔇 صدای دکمه: خاموش';$('soundToggle').setAttribute('aria-pressed',String(soundOn))});
+$('go').addEventListener('click',load);citySel.addEventListener('change',load);
+initMap();loadCityWeatherOnMap();load();
+</script>
+</body></html>
