@@ -497,7 +497,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();
  const root=document.querySelector('main.wrap > section.panel');if(!root)return;
  const header=root.querySelector(':scope > header');if(!header)return;
  const nav=document.createElement('nav');nav.className='tabNav';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','بخش‌های سایت');
- const defs=[['map','🗺️ نقشه و شهرها'],['info','🌬️ اطلاعات هوا'],['charts','📊 نمودارها'],['tools','🧭 ابزارهای نسخه ۲.۴'],['new','✨ امکانات نسخه ۳']];
+ const defs=[['map','۱ · 🗺️ نقشه و شهرها'],['info','۲ · 🌬️ اطلاعات هوا'],['charts','۳ · 📊 نمودارها'],['tools','۴ · 🧭 ابزارهای نسخه ۲.۴'],['new','۵ · ✨ امکانات نسخه ۳']];
  const panels={};defs.forEach((d,i)=>{const btn=document.createElement('button');btn.type='button';btn.className='tabBtn';btn.id='sw3-tab-'+d[0];btn.textContent=d[1];btn.setAttribute('role','tab');btn.setAttribute('aria-controls','sw3-panel-'+d[0]);btn.setAttribute('aria-selected',i===0?'true':'false');btn.addEventListener('click',()=>activate(d[0]));nav.append(btn);const p=document.createElement('div');p.className='tabPanel'+(i===0?' active':'');p.id='sw3-panel-'+d[0];p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',btn.id);panels[d[0]]=p;});
  function activate(key){defs.forEach(d=>{const on=d[0]===key;panels[d[0]].classList.toggle('active',on);$('sw3-tab-'+d[0]).setAttribute('aria-selected',String(on));});try{localStorage.setItem('sw3_active_tab',key)}catch(e){}if(key==='map'&&typeof map!=='undefined'&&map&&map.invalidateSize)map.invalidateSize();setTimeout(()=>window.dispatchEvent(new Event('resize')),60)}
  function $(id){return document.getElementById(id)}
@@ -513,6 +513,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();
   else if(el.matches('.v2Section,.status'))panels.tools.append(el);
   else panels.tools.append(el);
  });
+ const detailNode=$('details');if(detailNode){const detailCard=document.createElement('section');detailCard.className='infoCard';detailCard.innerHTML='<h3>🌡️ جزئیات شرایط فعلی</h3>';detailCard.append(detailNode);panels.info.prepend(detailCard)}
  let saved='map';try{saved=localStorage.getItem('sw3_active_tab')||'map'}catch(e){}if(defs.some(d=>d[0]===saved))activate(saved);
  const key='sw3_accuracy_v3';
  function fa(v){return Number(v).toLocaleString('fa-IR',{maximumFractionDigits:1})}
