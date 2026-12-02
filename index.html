@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shahrokh Weather V2.3 | آب‌وهوای هوشمند ایران</title>
+<title>Shahrokh Weather V2.4 | آب‌وهوای هوشمند ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -90,7 +90,7 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
  .controls{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(min-width:1500px){.wrap{padding:22px}.panel{padding:26px}.v2Section{padding:20px}}
-/* V2.3 signature features */
+/* V2.4 signature features */
 .v2Section{margin-top:18px;padding:17px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff27}
 .v2Section h2{font-size:18px;margin:0 0 7px}.v2Lead{font-size:12px;color:#dcebf1;line-height:1.9;margin:0 0 13px}
 .v2Grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -106,7 +106,7 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
 .status{min-height:24px;text-align:center;color:#e5f5ee;font-size:13px;margin-top:10px}
 @media(max-width:620px){.wrap{padding:10px;margin:8px auto}.panel{padding:15px}.controls{grid-template-columns:1fr 1fr}.controls>*:last-child{grid-column:span 2}.days{gap:6px}.day{padding:11px 5px}.now{padding:14px}}
 
-.mapPanel{margin-top:16px}.mapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mapHead h2{font-size:18px;margin:0}.mapActions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mapActions button{font-size:13px;padding:9px 13px}.mapActions .secondary{background:linear-gradient(135deg,#d9e8ff,#9db9e8);color:#15243b;box-shadow:0 7px 22px #7899c540}.mapHint{font-size:12px;color:#d9e8ef;line-height:1.8;margin:8px 0 0}.mapFrame{height:420px;overflow:hidden;border-radius:18px;border:1px solid #ffffff35;position:relative;z-index:2}#weatherMap{height:100%;width:100%;background:#dce7ed}.rainMapPanel{margin-top:12px;padding:15px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff25}.rainMapHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.rainMapHead h3{margin:0;font-size:16px}.rainMapControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.rainMapControls input{flex:1;min-width:180px;accent-color:#58dca5;padding:0}.rainLegend{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:#e5f1f5}.rainLegend i{display:inline-block;width:16px;height:10px;border-radius:3px}.rainMapNote{font-size:11px;color:#d4e4eb;line-height:1.8;margin:8px 0 0}.leaflet-container{font-family:Vazirmatn,Tahoma,sans-serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#142b3b;color:#fff}.leaflet-popup-content{line-height:1.9;margin:10px 13px}.leaflet-control-attribution{font-size:9px}.wx-marker{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:#102b3bdc;border:2px solid #ffffffdd;box-shadow:0 3px 14px #0008;font-size:21px}.wx-marker .drops{position:absolute;left:8px;right:8px;bottom:-12px;display:flex;justify-content:space-around;pointer-events:none}.wx-marker .drops i{display:block;width:2px;height:9px;border-radius:4px;background:#a9eaff;animation:markerRain .65s infinite}.wx-marker .drops i:nth-child(2){animation-delay:.2s}.wx-marker .drops i:nth-child(3){animation-delay:.4s}.wx-marker.snowy .drops i{width:auto;height:auto;background:none;color:#fff;font-style:normal;font-size:11px;animation:markerSnow 2.4s linear infinite}.wx-marker.snowy .drops i:nth-child(2){animation-delay:.7s}.wx-marker.snowy .drops i:nth-child(3){animation-delay:1.3s}.wx-marker.sunny{background:#9b6b16dd}.wx-marker.cloudy{background:#526a7bdd}.wx-marker.foggy{background:#71818bdd}@keyframes markerRain{50%{transform:translateY(4px);opacity:.5}}@keyframes markerSnow{to{transform:translateY(8px) rotate(90deg);opacity:.35}}.leaflet-div-icon{background:transparent;border:0}.leaflet-control-layers{border-radius:12px!important}.leaflet-control-zoom a{color:#163047!important}
+.mapPanel{margin-top:16px}.mapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mapHead h2{font-size:18px;margin:0}.mapActions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mapActions button{font-size:13px;padding:9px 13px}.mapActions .secondary{background:linear-gradient(135deg,#d9e8ff,#9db9e8);color:#15243b;box-shadow:0 7px 22px #7899c540}.mapHint{font-size:12px;color:#d9e8ef;line-height:1.8;margin:8px 0 0}.mapFrame{height:420px;overflow:hidden;border-radius:18px;border:1px solid #ffffff35;position:relative;z-index:2}#weatherMap{height:100%;width:100%;background:#dce7ed}.rainMapPanel{margin-top:12px;padding:15px;border-radius:18px;background:#ffffff10;border:1px solid #ffffff25}.rainMapHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.rainMapHead h3{margin:0;font-size:16px}.rainMapControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.rainMapControls input{flex:1;min-width:180px;accent-color:#58dca5;padding:0}.rainMapControls select{min-width:180px;max-width:100%;padding:9px 12px;border-radius:10px;border:1px solid #ffffff45;background:#17354a;color:#fff;font:inherit}.rainLegend{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:#e5f1f5}.rainLegend i{display:inline-block;width:16px;height:10px;border-radius:3px}.rainMapNote{font-size:11px;color:#d4e4eb;line-height:1.8;margin:8px 0 0}.leaflet-container{font-family:Vazirmatn,Tahoma,sans-serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#142b3b;color:#fff}.leaflet-popup-content{line-height:1.9;margin:10px 13px}.leaflet-control-attribution{font-size:9px}.wx-marker{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:#102b3bdc;border:2px solid #ffffffdd;box-shadow:0 3px 14px #0008;font-size:21px}.wx-marker .drops{position:absolute;left:8px;right:8px;bottom:-12px;display:flex;justify-content:space-around;pointer-events:none}.wx-marker .drops i{display:block;width:2px;height:9px;border-radius:4px;background:#a9eaff;animation:markerRain .65s infinite}.wx-marker .drops i:nth-child(2){animation-delay:.2s}.wx-marker .drops i:nth-child(3){animation-delay:.4s}.wx-marker.snowy .drops i{width:auto;height:auto;background:none;color:#fff;font-style:normal;font-size:11px;animation:markerSnow 2.4s linear infinite}.wx-marker.snowy .drops i:nth-child(2){animation-delay:.7s}.wx-marker.snowy .drops i:nth-child(3){animation-delay:1.3s}.wx-marker.sunny{background:#9b6b16dd}.wx-marker.cloudy{background:#526a7bdd}.wx-marker.foggy{background:#71818bdd}@keyframes markerRain{50%{transform:translateY(4px);opacity:.5}}@keyframes markerSnow{to{transform:translateY(8px) rotate(90deg);opacity:.35}}.leaflet-div-icon{background:transparent;border:0}.leaflet-control-layers{border-radius:12px!important}.leaflet-control-zoom a{color:#163047!important}
 button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.96)}
 @media(max-width:620px){.mapFrame{height:340px}.mapActions button{flex:1}}
 </style>
@@ -114,7 +114,7 @@ button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.9
 <body>
 <div id="sky" class="cloudy"></div><div id="weatherFx"></div>
 <main class="wrap"><section class="panel">
-<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V2.3</span></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
+<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V2.4</span></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
 <div class="searchBox"><input id="citySearch" type="search" list="citySuggestions" autocomplete="off" placeholder="🔎 جست‌وجوی شهر به فارسی، مثل مشهد یا نیشابور" aria-label="جست‌وجوی شهر"><datalist id="citySuggestions"></datalist><div class="searchHelp" id="searchStatus">نام شهر را بنویس و از پیشنهادها انتخاب کن.</div></div>
 <div class="controls">
 <select id="city" aria-label="انتخاب شهر"></select>
@@ -131,7 +131,11 @@ button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.9
  <div class="mapFrame"><div id="weatherMap" aria-label="نقشه تعاملی آب‌وهوای ایران"></div></div>
  <p class="mapHint">برای دیدن آب‌وهوا در یک محله، روی همان نقطه از نقشه بزن. برای نمای ماهواره‌ای از دکمه لایه‌ها روی نقشه استفاده کن. موقعیت مکانی فقط با فشردن دکمه بالا درخواست می‌شود.</p>
 </section>
-<section class="rainMapPanel" aria-label="نقشه پیش‌بینی بارش ایران"><div class="rainMapHead"><h3>🌧️ نقشه پیش‌بینی بارش ایران</h3><button type="button" id="rainMapToggle" class="secondary">نمایش نقشه بارش</button></div><div class="rainMapControls"><label for="rainHourSlider" id="rainHourLabel">زمان پیش‌بینی: اکنون</label><input id="rainHourSlider" type="range" min="0" max="48" step="1" value="0" disabled><span class="v2Pill" id="rainMapSummary">در انتظار داده…</span></div><div class="rainLegend"><span>احتمال بارش:</span><i style="background:#d8f3ff"></i>۰–۲۰٪ <i style="background:#75d6a5"></i>۲۰–۴۰٪ <i style="background:#f2df62"></i>۴۰–۶۰٪ <i style="background:#f49a45"></i>۶۰–۸۰٪ <i style="background:#e74d55"></i>۸۰–۱۰۰٪</div><p class="rainMapNote">رنگ‌ها احتمال بارش را در ۳۱ مرکز استان و پیرامون آن‌ها نشان می‌دهند؛ این نقشه تصویر راداری یا اندازه‌گیری مستقیم باران نیست. مقدار بارش پیش‌بینی‌شده نیز با انتخاب هر نقطه نمایش داده می‌شود.</p></section>
+<section class="rainMapPanel" aria-label="اطلس لایه‌های هواشناسی ایران">
+<div class="rainMapHead"><h3>🗺️ اطلس هواشناسی ایران</h3><button type="button" id="rainMapToggle" class="secondary">نمایش لایه روی نقشه</button></div>
+<div class="rainMapControls"><label for="atlasLayerSelect">لایهٔ نقشه:</label><select id="atlasLayerSelect" aria-label="انتخاب لایهٔ نقشه"><option value="rain">🌧️ احتمال بارش</option><option value="temperature">🌡️ دما</option><option value="snow">❄️ بارش برف</option><option value="wind">💨 سرعت باد</option><option value="accumulation">🌧️ تجمع بارش ۶ ساعته</option></select><label for="rainHourSlider" id="rainHourLabel">زمان پیش‌بینی: اکنون</label><input id="rainHourSlider" type="range" min="0" max="48" step="1" value="0" disabled><span class="v2Pill" id="rainMapSummary">در انتظار داده…</span></div>
+<div class="rainLegend" id="atlasLegend"><span>احتمال بارش:</span><i style="background:#d8f3ff"></i>۰–۲۰٪ <i style="background:#75d6a5"></i>۲۰–۴۰٪ <i style="background:#f2df62"></i>۴۰–۶۰٪ <i style="background:#f49a45"></i>۶۰–۸۰٪ <i style="background:#e74d55"></i>۸۰–۱۰۰٪</div>
+<p class="rainMapNote" id="atlasNote">این لایه پیش‌بینی مدل هواشناسی را در ۳۱ مرکز استان و پیرامون آن‌ها نمایش می‌دهد؛ تصویر راداری یا اندازه‌گیری مستقیم نیست.</p></section>
 <section class="now">
 <div><div class="city" id="cityName">—</div><div class="desc" id="description">در حال دریافت اطلاعات…</div><div class="meta" id="details"></div></div>
 <div class="temp" id="temperature">—°</div>
@@ -251,7 +255,7 @@ async function chooseMapPoint(point){
 async function loadCityWeatherOnMap(){
  try{
   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,cloud_cover,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,cloud_cover,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,wind_speed_10m&forecast_days=3&timezone=auto`;
   const r=await fetch(u);if(!r.ok)throw Error('map weather');const data=await r.json();const rows=Array.isArray(data)?data:[data];
   iranPulseRows=rows.map((d,i)=>({city:cities[i][1],...(d.current||{})})).filter(x=>Number.isFinite(Number(x.temperature_2m)));mapHourlyRows=rows.map(d=>d.hourly||{});rainForecastRows=rows.map((d,i)=>({city:cities[i][1],lat:cities[i][2],lon:cities[i][3],hourly:d.hourly||{}}));$("rainHourSlider").disabled=false;renderRainMap();renderIranPulse();renderIranTimeline();
   rows.forEach((d,i)=>{const c=cities[i],cur=d.current;if(!cur)return;const m=L.marker([c[2],c[3]],{icon:markerIcon(cur.weather_code)}).addTo(map);m.bindPopup(`<b>${c[1]}</b><br>${icon[cur.weather_code]||'🌡️'} ${weatherText[cur.weather_code]||'وضعیت نامشخص'}<br>دما: ${Math.round(cur.temperature_2m)}°C<br>رطوبت: ${Math.round(cur.relative_humidity_2m??0)}٪<br>بارش: ${cur.precipitation??0} mm<br><small>برای انتخاب این شهر بزن</small>`);m.on('click',()=>{selectedPoint=null;citySel.value=i;load()});cityMarkers.push(m);mapWeatherMarkers.push(m)});
@@ -339,7 +343,7 @@ async function loadAt(latitude,longitude,label,cityRecord=null){
  finally{$('go').disabled=false}
 }
 
-/* ===== Shahrokh Weather V2.3 ===== */
+/* ===== Shahrokh Weather V2.4 ===== */
 let iranPulseRows=[],mapHourlyRows=[],mapWeatherMarkers=[],lastWeatherData=null,lastWeatherIndex=0,lastWeatherPlace=null,historyChart=null;
 function setupV2(){
  const a=$('duelA'),b=$('duelB');cities.forEach((c,i)=>{for(const s of [a,b]){const o=document.createElement('option');o.value=i;o.textContent=c[1];s.append(o)}});
@@ -351,16 +355,42 @@ function setupV2(){
  $('checkModels').addEventListener('click',checkModelAgreement);
  renderIranTimeline();
 }
+const atlasLayerConfig={
+ rain:{label:"احتمال بارش",unit:"٪",min:0,max:100,colors:{0.15:"#d8f3ff",0.35:"#75d6a5",0.55:"#f2df62",0.75:"#f49a45",1:"#e74d55"},note:"احتمال بارش در هر ساعت؛ این لایه رادار زنده نیست."},
+ temperature:{label:"دما",unit:"°C",min:-20,max:45,colors:{0:"#4935a8",0.2:"#347fc2",0.4:"#65c9c2",0.6:"#f0dc69",0.8:"#f28b45",1:"#c9363e"},note:"دمای پیش‌بینی‌شدهٔ هوا بر حسب درجهٔ سلسیوس."},
+ snow:{label:"بارش برف",unit:"cm",min:0,max:5,colors:{0.05:"#e9f7ff",0.25:"#a8dcf5",0.5:"#679bdc",0.75:"#7867b8",1:"#f1f3ff"},note:"مقدار برف تازهٔ پیش‌بینی‌شده در هر ساعت، بر حسب سانتی‌متر."},
+ wind:{label:"سرعت باد",unit:"km/h",min:0,max:100,colors:{0.05:"#d8f3ff",0.25:"#71d5c2",0.5:"#f1df69",0.75:"#f39a45",1:"#d94343"},note:"سرعت باد پیش‌بینی‌شده بر حسب کیلومتر بر ساعت."},
+ accumulation:{label:"تجمع بارش ۶ ساعته",unit:"mm",min:0,max:30,colors:{0.05:"#e2f5ff",0.25:"#76d5ae",0.5:"#f1df69",0.75:"#f28d45",1:"#d94343"},note:"مجموع بارش مایع پیش‌بینی‌شده در ۶ ساعت منتهی به زمان انتخاب‌شده."}
+};
+function atlasValue(row,mode,h){
+ const a=row.hourly||{};
+ if(mode==="rain")return Number(a.precipitation_probability?.[h]??0);
+ if(mode==="temperature")return Number(a.temperature_2m?.[h]??NaN);
+ if(mode==="snow")return Number(a.snowfall?.[h]??0);
+ if(mode==="wind")return Number(a.wind_speed_10m?.[h]??NaN);
+ if(mode==="accumulation"){let total=0;for(let j=Math.max(0,h-5);j<=h;j++)total+=Number(a.precipitation?.[j]??0);return total;}
+ return NaN;
+}
+function atlasIntensity(value,mode){const c=atlasLayerConfig[mode];return c&&Number.isFinite(value)?Math.max(.035,Math.min(1,(value-c.min)/(c.max-c.min))):0}
 function renderRainMap(){
- const slider=$("rainHourSlider");if(!slider||!rainForecastRows.length)return;const h=Math.min(Number(slider.value)||0,48),points=[],rows=[];
- rainForecastRows.forEach(r=>{const p=Number(r.hourly.precipitation_probability?.[h]??0),mm=Number(r.hourly.precipitation?.[h]??0);if(Number.isFinite(p)){points.push([r.lat,r.lon,Math.max(.04,p/100)]);rows.push({city:r.city,p,mm,lat:r.lat,lon:r.lon})}});
- if(window.L&&L.heatLayer){if(rainHeatLayer)map.removeLayer(rainHeatLayer);rainHeatLayer=L.heatLayer(points,{radius:48,blur:34,maxZoom:8,max:1,minOpacity:.2,gradient:{0.15:"#d8f3ff",0.35:"#75d6a5",0.55:"#f2df62",0.75:"#f49a45",1:"#e74d55"}});if(rainLayerVisible)rainHeatLayer.addTo(map)}
- const time=rainForecastRows[0]?.hourly.time?.[h];$("rainHourLabel").textContent="زمان پیش‌بینی: "+(time?new Date(time).toLocaleString("fa-IR",{timeZone:"UTC",weekday:"short",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}):"—");
- const wet=rows.filter(x=>x.p>=40).length,peak=rows.reduce((m,x)=>Math.max(m,x.p),0);$("rainMapSummary").textContent=rows.length?`${wet} استان با احتمال ≥۴۰٪ · بیشینه ${Math.round(peak)}٪`:"داده در دسترس نیست";
- if(!window.__rainPopupBound){map.on("click",e=>{if(!rainLayerVisible)return;const nearest=rows.reduce((best,x)=>{const d=map.distance(e.latlng,[x.lat,x.lon]);return !best||d<best.d?{...x,d}:best},null);if(nearest&&nearest.d<180000){L.popup().setLatLng([nearest.lat,nearest.lon]).setContent(`<b>${nearest.city}</b><br>احتمال بارش: ${Math.round(nearest.p)}٪<br>بارش پیش‌بینی‌شده: ${nearest.mm.toFixed(1)} mm`).openOn(map)}});window.__rainPopupBound=true;}
+ const slider=$("rainHourSlider");if(!slider||!rainForecastRows.length)return;
+ const h=Math.min(Number(slider.value)||0,48),mode=$("atlasLayerSelect")?.value||"rain",cfg=atlasLayerConfig[mode],points=[],rows=[];
+ rainForecastRows.forEach(r=>{const value=atlasValue(r,mode,h);if(Number.isFinite(value)){points.push([r.lat,r.lon,atlasIntensity(value,mode)]);rows.push({city:r.city,value,lat:r.lat,lon:r.lon})}});
+ if(window.L&&L.heatLayer){if(rainHeatLayer)map.removeLayer(rainHeatLayer);rainHeatLayer=L.heatLayer(points,{radius:48,blur:34,maxZoom:8,max:1,minOpacity:.2,gradient:cfg.colors});if(rainLayerVisible)rainHeatLayer.addTo(map)}
+ const time=rainForecastRows[0]?.hourly.time?.[h];
+ $("rainHourLabel").textContent="زمان پیش‌بینی: "+(time?new Date(time).toLocaleString("fa-IR",{timeZone:"UTC",weekday:"short",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}):"—");
+ const peak=rows.reduce((m,x)=>Math.max(m,x.value),-Infinity),average=rows.length?rows.reduce((m,x)=>m+x.value,0)/rows.length:0;
+ const fmt=v=>v.toFixed(1);
+ $("rainMapSummary").textContent=rows.length?"بیشینه "+fmt(peak)+" "+cfg.unit+" · میانگین "+fmt(average)+" "+cfg.unit:"داده در دسترس نیست";
+ const colors=Object.values(cfg.colors);
+ $("atlasLegend").innerHTML=mode==="rain"?"<span>احتمال بارش:</span><i style=\"background:#d8f3ff\"></i>۰–۲۰٪ <i style=\"background:#75d6a5\"></i>۲۰–۴۰٪ <i style=\"background:#f2df62\"></i>۴۰–۶۰٪ <i style=\"background:#f49a45\"></i>۶۰–۸۰٪ <i style=\"background:#e74d55\"></i>۸۰–۱۰۰٪":"<span>"+cfg.label+":</span><i style=\"background:"+colors[0]+""></i>کمتر <i style=\"background:"+colors[Math.floor(colors.length/2)]+""></i>میانه <i style=\"background:"+colors[colors.length-1]+""></i>بیشتر <span>("+cfg.unit+")</span>";
+ $("atlasNote").textContent=cfg.note+" داده‌ها برای ۳۱ مرکز استان و پیرامون آن‌ها درون‌یابی دیداری شده‌اند؛ جزئیات محلی ممکن است متفاوت باشد.";
+ if(!window.__atlasPopupBound){map.on("click",e=>{if(!rainLayerVisible)return;const nearest=rows.reduce((best,x)=>{const d=map.distance(e.latlng,[x.lat,x.lon]);return !best||d<best.d?{...x,d}:best},null);if(nearest&&nearest.d<180000)L.popup().setLatLng([nearest.lat,nearest.lon]).setContent("<b>"+nearest.city+"</b><br>"+cfg.label+": "+nearest.value.toFixed(1)+" "+cfg.unit).openOn(map)});window.__atlasPopupBound=true;}
 }
 $("rainHourSlider").addEventListener("input",renderRainMap);
-$("rainMapToggle").addEventListener("click",()=>{rainLayerVisible=!rainLayerVisible;if(rainHeatLayer){if(rainLayerVisible)rainHeatLayer.addTo(map);else map.removeLayer(rainHeatLayer)}$("rainMapToggle").textContent=rainLayerVisible?"پنهان‌کردن نقشه بارش":"نمایش نقشه بارش";$("rainMapToggle").setAttribute("aria-pressed",String(rainLayerVisible));if(rainLayerVisible&&rainHeatLayer)map.fitBounds(iranBounds)});
+$("atlasLayerSelect").addEventListener("change",renderRainMap);
+$("rainMapToggle").addEventListener("click",()=>{rainLayerVisible=!rainLayerVisible;if(rainHeatLayer){if(rainLayerVisible)rainHeatLayer.addTo(map);else map.removeLayer(rainHeatLayer)}$("rainMapToggle").textContent=rainLayerVisible?"مخفی‌کردن لایه روی نقشه":"نمایش لایه روی نقشه";$("rainMapToggle").setAttribute("aria-pressed",String(rainLayerVisible));if(rainLayerVisible&&rainHeatLayer)map.fitBounds(iranBounds)});
+
 function renderIranPulse(){
  const key=$('pulseMetric').value,rows=[...iranPulseRows];
  const cold=key==='cold';rows.sort((x,y)=>cold?x.temperature_2m-y.temperature_2m:(Number(y[key]||0)-Number(x[key]||0)));
