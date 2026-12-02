@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shahrokh Weather V2.0 | آب‌وهوای هوشمند ایران</title>
+<title>Shahrokh Weather V2.3 | آب‌وهوای هوشمند ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -90,7 +90,7 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
  .controls{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(min-width:1500px){.wrap{padding:22px}.panel{padding:26px}.v2Section{padding:20px}}
-/* V2.0 signature features */
+/* V2.3 signature features */
 .v2Section{margin-top:18px;padding:17px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff27}
 .v2Section h2{font-size:18px;margin:0 0 7px}.v2Lead{font-size:12px;color:#dcebf1;line-height:1.9;margin:0 0 13px}
 .v2Grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -114,7 +114,7 @@ button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.9
 <body>
 <div id="sky" class="cloudy"></div><div id="weatherFx"></div>
 <main class="wrap"><section class="panel">
-<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V2.0</span></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
+<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V2.3</span></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
 <div class="searchBox"><input id="citySearch" type="search" list="citySuggestions" autocomplete="off" placeholder="🔎 جست‌وجوی شهر به فارسی، مثل مشهد یا نیشابور" aria-label="جست‌وجوی شهر"><datalist id="citySuggestions"></datalist><div class="searchHelp" id="searchStatus">نام شهر را بنویس و از پیشنهادها انتخاب کن.</div></div>
 <div class="controls">
 <select id="city" aria-label="انتخاب شهر"></select>
@@ -339,7 +339,7 @@ async function loadAt(latitude,longitude,label,cityRecord=null){
  finally{$('go').disabled=false}
 }
 
-/* ===== Shahrokh Weather V2.0 ===== */
+/* ===== Shahrokh Weather V2.3 ===== */
 let iranPulseRows=[],mapHourlyRows=[],mapWeatherMarkers=[],lastWeatherData=null,lastWeatherIndex=0,lastWeatherPlace=null,historyChart=null;
 function setupV2(){
  const a=$('duelA'),b=$('duelB');cities.forEach((c,i)=>{for(const s of [a,b]){const o=document.createElement('option');o.value=i;o.textContent=c[1];s.append(o)}});
