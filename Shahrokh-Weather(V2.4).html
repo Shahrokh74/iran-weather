@@ -379,13 +379,14 @@ function renderRainMap(){
  if(window.L&&L.heatLayer){if(rainHeatLayer)map.removeLayer(rainHeatLayer);rainHeatLayer=L.heatLayer(points,{radius:48,blur:34,maxZoom:8,max:1,minOpacity:.2,gradient:cfg.colors});if(rainLayerVisible)rainHeatLayer.addTo(map)}
  const time=rainForecastRows[0]?.hourly.time?.[h];
  $("rainHourLabel").textContent="زمان پیش‌بینی: "+(time?new Date(time).toLocaleString("fa-IR",{timeZone:"UTC",weekday:"short",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}):"—");
+ window.__atlasRows=rows;window.__atlasCfg=cfg;
  const peak=rows.reduce((m,x)=>Math.max(m,x.value),-Infinity),average=rows.length?rows.reduce((m,x)=>m+x.value,0)/rows.length:0;
  const fmt=v=>v.toFixed(1);
  $("rainMapSummary").textContent=rows.length?"بیشینه "+fmt(peak)+" "+cfg.unit+" · میانگین "+fmt(average)+" "+cfg.unit:"داده در دسترس نیست";
  const colors=Object.values(cfg.colors);
  $("atlasLegend").innerHTML=mode==="rain"?"<span>احتمال بارش:</span><i style=\"background:#d8f3ff\"></i>۰–۲۰٪ <i style=\"background:#75d6a5\"></i>۲۰–۴۰٪ <i style=\"background:#f2df62\"></i>۴۰–۶۰٪ <i style=\"background:#f49a45\"></i>۶۰–۸۰٪ <i style=\"background:#e74d55\"></i>۸۰–۱۰۰٪":"<span>"+cfg.label+":</span><i style=\"background:"+colors[0]+""></i>کمتر <i style=\"background:"+colors[Math.floor(colors.length/2)]+""></i>میانه <i style=\"background:"+colors[colors.length-1]+""></i>بیشتر <span>("+cfg.unit+")</span>";
  $("atlasNote").textContent=cfg.note+" داده‌ها برای ۳۱ مرکز استان و پیرامون آن‌ها درون‌یابی دیداری شده‌اند؛ جزئیات محلی ممکن است متفاوت باشد.";
- if(!window.__atlasPopupBound){map.on("click",e=>{if(!rainLayerVisible)return;const nearest=rows.reduce((best,x)=>{const d=map.distance(e.latlng,[x.lat,x.lon]);return !best||d<best.d?{...x,d}:best},null);if(nearest&&nearest.d<180000)L.popup().setLatLng([nearest.lat,nearest.lon]).setContent("<b>"+nearest.city+"</b><br>"+cfg.label+": "+nearest.value.toFixed(1)+" "+cfg.unit).openOn(map)});window.__atlasPopupBound=true;}
+ if(!window.__atlasPopupBound){map.on("click",e=>{if(!rainLayerVisible)return;const currentRows=window.__atlasRows||[],currentCfg=window.__atlasCfg||atlasLayerConfig.rain;const nearest=currentRows.reduce((best,x)=>{const d=map.distance(e.latlng,[x.lat,x.lon]);return !best||d<best.d?{...x,d}:best},null);if(nearest&&nearest.d<180000)L.popup().setLatLng([nearest.lat,nearest.lon]).setContent("<b>"+nearest.city+"</b><br>"+currentCfg.label+": "+nearest.value.toFixed(1)+" "+currentCfg.unit).openOn(map)});window.__atlasPopupBound=true;}
 }
 $("rainHourSlider").addEventListener("input",renderRainMap);
 $("atlasLayerSelect").addEventListener("change",renderRainMap);
