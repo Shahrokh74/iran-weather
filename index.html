@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>آب‌وهوای ایران — نقشه تعاملی</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--glass:rgba(255,255,255,.13);--line:rgba(255,255,255,.22);--green:#42df9b}
@@ -80,7 +81,7 @@ button:disabled{opacity:.5;cursor:wait;transform:none}
 .day{padding:14px 10px;text-align:center;border-radius:17px;background:#ffffff12;border:1px solid #ffffff20}
 .day strong{display:block;margin-bottom:6px}
 .day .range{font-size:17px;font-weight:700;margin:5px}
-.note{font-size:12px;color:#d4e4eb;text-align:center;margin-top:18px;line-height:1.9}
+.note{font-size:12px;color:#d4e4eb;text-align:center;margin-top:18px;line-height:1.9}.extraGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.infoCard{background:#ffffff12;border:1px solid #ffffff24;border-radius:18px;padding:15px;min-width:0}.infoCard h3{font-size:15px;margin:0 0 12px}.sunTimes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sunItem{background:#ffffff12;border-radius:13px;padding:11px;text-align:center}.sunItem b{display:block;font-size:19px;margin-top:4px}.humidityWrap{display:flex;align-items:center;gap:15px}.humidityCylinder{width:46px;height:142px;border:2px solid #b9f5d6;border-radius:25px;padding:4px;display:flex;align-items:flex-end;overflow:hidden;background:#061b1b66;box-shadow:inset 0 0 12px #0005}.humidityFill{width:100%;height:0%;border-radius:18px;background:linear-gradient(0deg,#087d42,#19c76c,#8bffc0);transition:height .7s ease;box-shadow:0 0 16px #27e77b88}.humidityScale{font-size:12px;color:#d7eee2;line-height:1.9}.humidityScale strong{font-size:25px;color:#a6ffd0}.chartGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.chartCard{background:#ffffff12;border:1px solid #ffffff24;border-radius:18px;padding:14px;min-width:0}.chartCard h3{font-size:14px;margin:0 0 10px}.chartBox{height:220px;position:relative}.day small{display:block;color:#e3edf2;line-height:1.7}@media(max-width:620px){.extraGrid,.chartGrid{grid-template-columns:1fr}.chartBox{height:210px}.humidityCylinder{height:125px}}
 .status{min-height:24px;text-align:center;color:#e5f5ee;font-size:13px;margin-top:10px}
 @media(max-width:620px){.wrap{padding:10px;margin:8px auto}.panel{padding:15px}.controls{grid-template-columns:1fr 1fr}.controls>*:last-child{grid-column:span 2}.days{gap:6px}.day{padding:11px 5px}.now{padding:14px}}
 
@@ -113,9 +114,9 @@ button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.9
 <div><div class="city" id="cityName">—</div><div class="desc" id="description">در حال دریافت اطلاعات…</div><div class="meta" id="details"></div></div>
 <div class="temp" id="temperature">—°</div>
 </section>
-<div class="hourTitle"><h2>پیش‌بینی ساعت‌های نزدیک</h2><small id="updated"></small></div>
+<div class="extraGrid"><section class="infoCard"><h3>🌅 خورشید</h3><div class="sunTimes"><div class="sunItem">طلوع خورشید<b id="sunrise">—</b></div><div class="sunItem">غروب خورشید<b id="sunset">—</b></div></div></section><section class="infoCard"><h3>💧 رطوبت منطقه</h3><div class="humidityWrap"><div class="humidityCylinder" role="meter" aria-label="درصد رطوبت" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="humidityFill" id="humidityFill"></div></div><div class="humidityScale"><strong id="humidityValue">—٪</strong><br>مقیاس رطوبت از ۰ تا ۱۰۰٪<br><span id="humidityLabel">در انتظار داده…</span></div></div></section></div><div class="hourTitle"><h2>پیش‌بینی ساعت‌های نزدیک</h2><small id="updated"></small></div>
 <div class="hourly" id="hourly"></div>
-<div class="hourTitle"><h2>سه روز آینده</h2><small>کمینه / بیشینه</small></div>
+<div class="hourTitle"><h2>نمودارهای هواشناسی</h2><small>روند ساعت‌های آینده</small></div><div class="chartGrid"><section class="chartCard"><h3>🌡️ دما و حس‌شده (°C)</h3><div class="chartBox"><canvas id="tempChart"></canvas></div></section><section class="chartCard"><h3>💧 رطوبت و احتمال بارش (%)</h3><div class="chartBox"><canvas id="humidityChart"></canvas></div></section><section class="chartCard"><h3>💨 سرعت باد (km/h)</h3><div class="chartBox"><canvas id="windChart"></canvas></div></section><section class="chartCard"><h3>☀️ شاخص UV</h3><div class="chartBox"><canvas id="uvChart"></canvas></div></section></div><div class="hourTitle"><h2>پیش‌بینی ۱۰ روز آینده</h2><small>کمینه / بیشینه</small></div>
 <div class="days" id="days"></div>
 <div class="status" id="status" role="status"></div>
 
@@ -256,7 +257,7 @@ async function loadAt(latitude,longitude,label,cityRecord=null){
  const selectedValue=wallClockValue(dt);if(!Number.isFinite(selectedValue))return;
  $('go').disabled=true;$('status').textContent='در حال دریافت پیش‌بینی…';
  try{
- const url=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto`;
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,uv_index,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,wind_speed_10m_max,wind_direction_10m_dominant,precipitation_probability_max&forecast_days=10&timezone=auto`;
  const pair=await Promise.allSettled([fetch(url),fetchAirQuality(latitude,longitude)]);if(pair[0].status!=='fulfilled'||!pair[0].value.ok)throw Error('پاسخ سرویس آب‌وهوا ناموفق بود');const data=await pair[0].value.json();const air=pair[1].status==='fulfilled'?(pair[1].value.current||{}):null;
  const times=data.hourly.time;
  const firstHour=wallClockValue(times[0]),lastHour=wallClockValue(times[times.length-1]);
