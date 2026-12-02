@@ -5,192 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shahrokh Weather V3.4 | آب‌وهوای هوشمند ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
-<script src="https://cdn.jsdelivr.net/npm/chart.js">
-/* ================= Shahrokh Weather V3.4 =================
-   Live forecast: Open-Meteo; observed radar frames: RainViewer.
-   Radar is observational (past/available nowcast), forecast layers are separate.
-*/
-(function setupV34(){
- const host=document.getElementById('v33-pane-plus');if(!host)return;
- const shell=document.createElement('section');shell.className='v34-shell';
- shell.innerHTML=`
- <h2 style="margin:0 0 5px">🚀 امکانات پیشرفته ۳.۴</h2>
- <p class="v34-muted">همه ابزارها برای مکان انتخاب‌شده کار می‌کنند. پیش‌بینی تا پایان فردا نمایش داده می‌شود؛ زمان‌ها بر اساس منطقه زمانی همان مکان هستند.</p>
- <nav class="v34-tabs" aria-label="امکانات نسخه ۳.۴">
-  <button class="v34-tab" data-v34="radar" aria-selected="true">🛰️ رادار زنده</button>
-  <button class="v34-tab" data-v34="micro">🏙️ ریزاقلیم</button>
-  <button class="v34-tab" data-v34="calendar">📅 تقویم اقلیمی</button>
-  <button class="v34-tab" data-v34="accuracy">🎯 دقت پیش‌بینی</button>
-  <button class="v34-tab" data-v34="storms">🌩️ رهگیری سامانه‌ها</button>
- </nav>
- <section class="v34-pane active" id="v34-radar">
-  <div class="v34-card"><h3>🛰️ پویانمایی رادار بارش</h3>
-   <p class="v34-muted">تصویر راداری مشاهده‌شده در زمان‌های اخیر و فریم‌های پیش‌بینی کوتاه‌مدت، اگر سرویس ارائه کند. این لایه با پیش‌بینی عددی هواشناسی یکی نیست.</p>
-   <div class="v34-map" id="v34-radar-map"></div>
-   <div class="v34-row" style="margin-top:10px"><button class="v34-btn" id="v34-radar-load">دریافت فریم‌های تازه</button><button class="v34-btn" id="v34-radar-play">▶ پخش</button><span class="v34-badge" id="v34-radar-time">در انتظار داده</span></div>
-   <input class="v34-slider" id="v34-radar-slider" type="range" min="0" max="0" value="0" disabled>
-   <div class="v34-status" id="v34-radar-status">برای دریافت تصاویر راداری، دکمه را بزن.</div>
-   <p class="v34-muted">منبع رادار: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener" style="color:#a6ffd0">RainViewer</a>. پوشش راداری ایران ممکن است محدود باشد؛ نبود تصویر به معنی نبود بارش نیست.</p>
-  </div>
- </section>
- <section class="v34-pane" id="v34-micro">
-  <div class="v34-card"><h3>🏙️ مقایسهٔ ریزاقلیم اطراف شهر</h3><p class="v34-muted">پنج نقطه پیرامون مکان انتخاب‌شده از مدل هواشناسی پرس‌وجو می‌شوند. این‌ها برآورد شبکهٔ مدل‌اند، نه اندازه‌گیری ایستگاه محلی.</p>
-   <div class="v34-row"><button class="v34-btn" id="v34-micro-load">مقایسهٔ نقاط اطراف</button><span class="v34-badge" id="v34-micro-place">مکان انتخاب‌شده</span></div>
-   <div class="v34-grid" id="v34-micro-results"></div><div class="v34-status" id="v34-micro-status">برای دریافت دادهٔ زنده دکمه را بزن.</div>
-  </div>
- </section>
- <section class="v34-pane" id="v34-calendar">
-  <div class="v34-card"><h3>📅 تقویم اقلیمی امروز و فردا</h3><p class="v34-muted">پیش‌بینی امروز و فردا با میانگین همان تاریخ در پنج سال گذشته مقایسه می‌شود. دادهٔ گذشته از آرشیو هواشناسی Open-Meteo می‌آید.</p>
-   <div class="v34-row"><button class="v34-btn" id="v34-calendar-load">ساخت تقویم اقلیمی</button></div>
-   <div id="v34-calendar-results" class="v34-grid"></div><div class="v34-status" id="v34-calendar-status">هنوز داده‌ای دریافت نشده است.</div>
-  </div>
- </section>
- <section class="v34-pane" id="v34-accuracy">
-  <div class="v34-card"><h3>🎯 سنجش دقت پیش‌بینی</h3><p class="v34-muted">پیش‌بینی یک‌روز-قبلِ مدل با دادهٔ آرشیویِ همان ساعت مقایسه می‌شود. معیار اصلی، میانگین خطای مطلق دما (MAE) است؛ این عدد امتیاز تضمینی برای پیش‌بینی آینده نیست.</p>
-   <div class="v34-row"><button class="v34-btn" id="v34-accuracy-load">محاسبهٔ دقت هفت روز گذشته</button><span class="v34-badge">مدل: ECMWF IFS</span></div>
-   <div class="v34-grid"><div class="v34-card"><div class="v34-muted">میانگین خطای دما</div><div class="v34-metric" id="v34-mae">—</div></div><div class="v34-card"><div class="v34-muted">تعداد ساعت‌های مقایسه‌شده</div><div class="v34-metric" id="v34-accuracy-count">—</div></div></div>
-   <div class="v34-status" id="v34-accuracy-status">برای محاسبه، دکمه را بزن. در صورت نبود آرشیو مدل، نتیجه نمایش داده نمی‌شود.</div>
-  </div>
- </section>
- <section class="v34-pane" id="v34-storms">
-  <div class="v34-card"><h3>🌩️ رهگیری سامانه‌های بارشی تا فردا</h3><p class="v34-muted">بر پایهٔ پیش‌بینی ساعتی ۴۸ ساعت آینده برای مراکز استان‌ها؛ نقاط و ساعت‌های دارای احتمال بارش/باد قابل‌توجه یا رعدوبرق فهرست می‌شوند. این ابزار هشدار رسمی یا مسیر قطعی طوفان نیست.</p>
-   <div class="v34-row"><button class="v34-btn" id="v34-storm-load">بررسی سامانه‌های تا فردا</button><span class="v34-badge">بازه: ۴۸ ساعت آینده</span></div>
-   <div id="v34-storm-results"></div><div class="v34-status" id="v34-storm-status">برای دریافت آخرین پیش‌بینی، دکمه را بزن.</div>
-  </div>
- </section>`;
- host.append(shell);
- shell.querySelectorAll('.v34-tab').forEach(b=>b.addEventListener('click',()=>{
-  shell.querySelectorAll('.v34-tab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  shell.querySelectorAll('.v34-pane').forEach(x=>x.classList.toggle('active',x.id==='v34-'+b.dataset.v34));
-  if(b.dataset.v34==='radar'&&v34RadarMap)setTimeout(()=>v34RadarMap.invalidateSize(),100);
- }));
-})();
-let v34RadarMap=null,v34RadarLayer=null,v34RadarHost='https://tilecache.rainviewer.com',v34RadarFrames=[],v34RadarTimer=null,v34RadarIndex=0,v34ForecastCache=null;
-function v34Place(){return lastWeatherPlace||{lat:cities[Number(citySel.value)||10][2],lon:cities[Number(citySel.value)||10][3],label:cities[Number(citySel.value)||10][1]}}
-function v34SetStatus(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg}
-function v34EnsureRadarMap(){
- if(v34RadarMap||!window.L)return;
- v34RadarMap=L.map('v34-radar-map',{zoomControl:true,scrollWheelZoom:true}).setView([32.4,53.7],5);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(v34RadarMap);
- L.rectangle([[24,43],[40,64]],{color:'#42df9b',weight:1,fill:false,interactive:false}).addTo(v34RadarMap);
-}
-async function v34LoadRadar(){
- v34EnsureRadarMap();if(!v34RadarMap){v34SetStatus('v34-radar-status','نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');return}
- v34SetStatus('v34-radar-status','در حال دریافت فریم‌های راداری…');
- try{
-  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!r.ok)throw Error('radar');const j=await r.json();
-  v34RadarHost=j.host||'https://tilecache.rainviewer.com';const past=j.radar?.past||[],nowcast=j.radar?.nowcast||[];v34RadarFrames=[...past,...nowcast];
-  if(!v34RadarFrames.length)throw Error('no frames');
-  const slider=document.getElementById('v34-radar-slider');slider.max=String(v34RadarFrames.length-1);slider.value=String(v34RadarFrames.length-1);slider.disabled=false;
-  v34RadarIndex=v34RadarFrames.length-1;v34ShowRadarFrame(v34RadarIndex);
-  v34SetStatus('v34-radar-status','فریم‌های موجود: '+past.length+' گذشته و '+nowcast.length+' پیش‌بینی کوتاه‌مدت. پوشش مکانی رادار ممکن است در ایران کامل نباشد.');
- }catch(e){v34SetStatus('v34-radar-status','دادهٔ رادار اکنون از سرویس دریافت نشد یا فریمی برای این بازه موجود نیست. بعداً دوباره تلاش کن.')}
-}
-function v34ShowRadarFrame(i){
- const f=v34RadarFrames[i];if(!f||!v34RadarMap)return;
- if(v34RadarLayer)v34RadarMap.removeLayer(v34RadarLayer);
- const url=v34RadarHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png';
- v34RadarLayer=L.tileLayer(url,{opacity:.72,maxNativeZoom:7,maxZoom:10,attribution:'Weather radar © RainViewer'}).addTo(v34RadarMap);
- const d=new Date(f.time*1000);document.getElementById('v34-radar-time').textContent=d.toLocaleString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',month:'2-digit',day:'2-digit'})+(i>=((v34RadarFrames.length)-(v34RadarFrames.filter(x=>x.time<=((v34RadarFrames.at(-1)||{}).time||0))).length)?'':'');
- document.getElementById('v34-radar-slider').value=String(i);v34RadarIndex=i;
-}
-document.addEventListener('input',e=>{if(e.target?.id==='v34-radar-slider')v34ShowRadarFrame(Number(e.target.value))});
-document.addEventListener('click',e=>{
- if(e.target?.id==='v34-radar-load')v34LoadRadar();
- if(e.target?.id==='v34-radar-play'){
-  const b=e.target;if(v34RadarTimer){clearInterval(v34RadarTimer);v34RadarTimer=null;b.textContent='▶ پخش';return}
-  if(!v34RadarFrames.length){v34LoadRadar();return}
-  b.textContent='⏸ توقف';v34RadarTimer=setInterval(()=>{v34RadarIndex=(v34RadarIndex+1)%v34RadarFrames.length;v34ShowRadarFrame(v34RadarIndex)},650);
- }
-});
-async function v34LoadMicro(){
- const p=v34Place(),offsets=[[0,0],[.045,0],[-.045,0],[0,.055],[0,-.055]],names=['مرکز','شمال','جنوب','شرق','غرب'];
- const lat=offsets.map(o=>p.lat+o[0]).join(','),lon=offsets.map(o=>p.lon+o[1]).join(',');
- v34SetStatus('v34-micro-status','در حال دریافت برآورد پنج نقطه از مدل…');
- try{
-  const u='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&forecast_days=2&timezone=auto';
-  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('micro');const raw=await r.json(),rows=Array.isArray(raw)?raw:[raw];
-  const box=document.getElementById('v34-micro-results');box.innerHTML='';
-  rows.forEach((x,i)=>{const c=x.current||{},card=document.createElement('div');card.className='v34-card';card.innerHTML='<b>'+names[i]+'</b><div class="v34-metric">'+(Number.isFinite(Number(c.temperature_2m))?Number(c.temperature_2m).toFixed(1)+'°':'—')+'</div><div class="v34-muted">رطوبت '+(c.relative_humidity_2m??'—')+'٪ · بارش '+(c.precipitation??'—')+' mm<br>باد '+(c.wind_speed_10m??'—')+' km/h</div>';box.append(card)});
-  document.getElementById('v34-micro-place').textContent=p.label;
-  v34SetStatus('v34-micro-status','دادهٔ مدل دریافت شد. نقاط پیرامونی با فاصلهٔ تقریبی ۵ کیلومتر انتخاب شده‌اند؛ تفکیک مکانی مدل محدود است.');
- }catch(e){v34SetStatus('v34-micro-status','دادهٔ مدل برای مقایسه دریافت نشد. اتصال را بررسی کن و دوباره تلاش کن.')}
-}
-document.addEventListener('click',e=>{if(e.target?.id==='v34-micro-load')v34LoadMicro()});
-function v34DateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-async function v34LoadCalendar(){
- const p=v34Place(),tz=lastWeatherData?.timezone||'auto';v34SetStatus('v34-calendar-status','در حال دریافت پیش‌بینی و آرشیو پنج سال گذشته…');
- try{
-  const fUrl='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=2&timezone='+encodeURIComponent(tz);
-  const fr=await fetch(fUrl,{cache:'no-store'});if(!fr.ok)throw Error('forecast');const fd=await fr.json();
-  const dates=fd.daily.time.slice(0,2),years=[1,2,3,4,5].map(n=>new Date().getFullYear()-n),cards=[];
-  for(let di=0;di<dates.length;di++){
-   const date=dates[di],md=date.slice(5),hist=await Promise.allSettled(years.map(async y=>{
-    const d=y+'-'+md,u='https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat+'&longitude='+p.lon+'&start_date='+d+'&end_date='+d+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone='+encodeURIComponent(tz);
-    const rr=await fetch(u);if(!rr.ok)throw Error('archive');const x=await rr.json();return {max:x.daily?.temperature_2m_max?.[0],min:x.daily?.temperature_2m_min?.[0],rain:x.daily?.precipitation_sum?.[0]};
-   }));
-   const ok=hist.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>Number.isFinite(Number(x.max))&&Number.isFinite(Number(x.min)));
-   const avg=(key)=>ok.length?ok.reduce((a,x)=>a+Number(x[key]||0),0)/ok.length:null;
-   cards.push({date,max:fd.daily.temperature_2m_max[di],min:fd.daily.temperature_2m_min[di],rain:fd.daily.precipitation_sum?.[di],normalMax:avg('max'),normalMin:avg('min'),normalRain:avg('rain'),count:ok.length});
-  }
-  const box=document.getElementById('v34-calendar-results');box.innerHTML='';
-  cards.forEach(c=>{const el=document.createElement('div');el.className='v34-card';el.innerHTML='<b>'+new Date(c.date+'T12:00:00').toLocaleDateString('fa-IR',{weekday:'long',month:'long',day:'numeric'})+'</b><div class="v34-metric">'+Number(c.min).toFixed(1)+'° تا '+Number(c.max).toFixed(1)+'°</div><div class="v34-muted">بارش پیش‌بینی: '+(c.rain??'—')+' mm<br>میانگین پنج‌سالهٔ بیشینه: '+(c.normalMax===null?'—':c.normalMax.toFixed(1)+'°')+' · کمینه: '+(c.normalMin===null?'—':c.normalMin.toFixed(1)+'°')+'<br>بارش تاریخی میانگین: '+(c.normalRain===null?'—':c.normalRain.toFixed(1)+' mm')+'<br>سال‌های دارای داده: '+c.count+'/5</div>';box.append(el)});
-  v34SetStatus('v34-calendar-status','مقایسه بر پایهٔ آرشیو روز هم‌تاریخ در پنج سال پیشین است؛ تعداد سال‌های در دسترس برای هر روز جداگانه نشان داده شده.');
- }catch(e){v34SetStatus('v34-calendar-status','آرشیو یا پیش‌بینی برای این مکان/تاریخ در دسترس نبود؛ دادهٔ ناقص را به‌عنوان میانگین نمایش ندادیم.')}
-}
-document.addEventListener('click',e=>{if(e.target?.id==='v34-calendar-load')v34LoadCalendar()});
-async function v34LoadAccuracy(){
- const p=v34Place();v34SetStatus('v34-accuracy-status','در حال دریافت پیش‌بینی‌های ثبت‌شده و دادهٔ آرشیوی…');
- try{
-  const tz=lastWeatherData?.timezone||'auto';
-  const q='latitude='+p.lat+'&longitude='+p.lon+'&hourly=temperature_2m_previous_day1&past_days=7&forecast_days=1&timezone='+encodeURIComponent(tz)+'&models=ecmwf_ifs025';
-  const pr=await fetch('https://previous-runs-api.open-meteo.com/v1/forecast?'+q);if(!pr.ok)throw Error('previous runs');const prev=await pr.json();
-  const times=prev.hourly?.time||[],pred=prev.hourly?.temperature_2m_previous_day1||[];
-  if(!times.length||!pred.some(v=>Number.isFinite(Number(v))))throw Error('no previous forecasts');
-  const start=times[0].slice(0,10),end=times[times.length-1].slice(0,10);
-  const au='https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat+'&longitude='+p.lon+'&start_date='+start+'&end_date='+end+'&hourly=temperature_2m&timezone='+encodeURIComponent(tz);
-  const ar=await fetch(au);if(!ar.ok)throw Error('observations');const obs=await ar.json();
-  const map=new Map((obs.hourly?.time||[]).map((t,i)=>[t,Number(obs.hourly.temperature_2m[i])]));
-  const errors=[];times.forEach((t,i)=>{const actual=map.get(t),forecast=Number(pred[i]);if(Number.isFinite(actual)&&Number.isFinite(forecast))errors.push(Math.abs(forecast-actual))});
-  if(!errors.length)throw Error('no matching timestamps');
-  const mae=errors.reduce((a,b)=>a+b,0)/errors.length;
-  document.getElementById('v34-mae').textContent=mae.toFixed(2)+'°C';document.getElementById('v34-accuracy-count').textContent=String(errors.length);
-  v34SetStatus('v34-accuracy-status','میانگین خطای مطلق دما در بازهٔ بررسی‌شده: '+mae.toFixed(2)+' درجه. مقایسهٔ پیش‌بینی ۲۴ ساعت قبل با آرشیو Open-Meteo است؛ آرشیو بازتحلیل، مشاهدهٔ مستقیم ایستگاه محلی نیست.');
- }catch(e){document.getElementById('v34-mae').textContent='—';document.getElementById('v34-accuracy-count').textContent='—';v34SetStatus('v34-accuracy-status','سرویس آرشیو پیش‌بینی یا دادهٔ مرجع برای این مدل/مکان پاسخ کامل نداد؛ برای جلوگیری از عدد گمراه‌کننده، امتیاز دقت ساخته نشد.')}
-}
-document.addEventListener('click',e=>{if(e.target?.id==='v34-accuracy-load')v34LoadAccuracy()});
-async function v34LoadStorms(){
- v34SetStatus('v34-storm-status','در حال بررسی پیش‌بینی ساعتی ۴۸ ساعت آینده برای مراکز استان‌ها…');
- try{
-  let rows=rainForecastRows||[];
-  if(!rows.length){
-   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
-   const u='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation_probability,precipitation,wind_speed_10m,weather_code&forecast_days=2&timezone=auto';
-   const r=await fetch(u);if(!r.ok)throw Error('forecast');const raw=await r.json(),arr=Array.isArray(raw)?raw:[raw];rows=arr.map((x,i)=>({city:cities[i][1],hourly:x.hourly||{}}));
-  }
-  const events=[];
-  rows.forEach((r,ci)=>{
-   const h=r.hourly||{},ts=h.time||[];
-   for(let i=0;i<Math.min(48,ts.length);i++){
-    const prob=Number(h.precipitation_probability?.[i]||0),rain=Number(h.precipitation?.[i]||0),wind=Number(h.wind_speed_10m?.[i]||0),code=Number(h.weather_code?.[i]||0);
-    const thunder=[95,96,99].includes(code),heavy=prob>=60||rain>=1,windy=wind>=50;
-    if(thunder||heavy||windy)events.push({city:r.city||cities[ci]?.[1]||'—',time:ts[i],prob,rain,wind,thunder,heavy,windy});
-   }
-  });
-  const grouped=new Map();events.forEach(e=>{const k=e.city;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(e)});
-  const box=document.getElementById('v34-storm-results');box.innerHTML='';
-  if(!events.length){box.innerHTML='<div class="v34-card">در دادهٔ فعلی، در مراکز استان‌های بررسی‌شده شاخصی از آستانه‌های این ابزار پیدا نشد.</div>'}
-  [...grouped.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,18).forEach(([city,list])=>{
-   const peak=list.reduce((a,b)=>b.prob>a.prob?b:a,list[0]),first=list[0],last=list[list.length-1],el=document.createElement('div');el.className='v34-card';
-   el.innerHTML='<b>🌧️ '+city+'</b><div class="v34-muted">بازهٔ احتمالی: '+first.time.slice(5,16).replace('T',' · ')+' تا '+last.time.slice(11,16)+'<br>بیشترین احتمال بارش: '+Math.max(...list.map(x=>x.prob))+'٪ · بیشترین باد: '+Math.round(Math.max(...list.map(x=>x.wind)))+' km/h'+(list.some(x=>x.thunder)?'<br>⛈️ رعدوبرق در برخی ساعت‌ها در مدل پیش‌بینی شده است.':'')+'</div>';
-   box.append(el);
-  });
-  v34SetStatus('v34-storm-status','بررسی '+rows.length+' نقطهٔ شهری انجام شد. این فهرست بر اساس آستانه‌های تحلیلی سایت است و جایگزین هشدار رسمی نیست.');
- }catch(e){v34SetStatus('v34-storm-status','دادهٔ پیش‌بینی برای رهگیری سامانه‌ها دریافت نشد. بعداً دوباره تلاش کن.')}
-}
-document.addEventListener('click',e=>{if(e.target?.id==='v34-storm-load')v34LoadStorms()});
-
-</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--glass:rgba(255,255,255,.13);--line:rgba(255,255,255,.22);--green:#42df9b}
@@ -757,5 +572,190 @@ const _v33UpdateWeather=updateV2ForWeather;
 updateV2ForWeather=function(data,idx,lat,lon,label){_v33UpdateWeather(data,idx,lat,lon,label);renderV33Features(data,idx,label)};
 
 setupV33Tabs();setupV2();initMap();loadCityWeatherOnMap();load();
+/* ================= Shahrokh Weather V3.4 =================
+   Live forecast: Open-Meteo; observed radar frames: RainViewer.
+   Radar is observational (past/available nowcast), forecast layers are separate.
+*/
+(function setupV34(){
+ const host=document.getElementById('v33-pane-plus');if(!host)return;
+ const shell=document.createElement('section');shell.className='v34-shell';
+ shell.innerHTML=`
+ <h2 style="margin:0 0 5px">🚀 امکانات پیشرفته ۳.۴</h2>
+ <p class="v34-muted">همه ابزارها برای مکان انتخاب‌شده کار می‌کنند. پیش‌بینی تا پایان فردا نمایش داده می‌شود؛ زمان‌ها بر اساس منطقه زمانی همان مکان هستند.</p>
+ <nav class="v34-tabs" aria-label="امکانات نسخه ۳.۴">
+  <button class="v34-tab" data-v34="radar" aria-selected="true">🛰️ رادار زنده</button>
+  <button class="v34-tab" data-v34="micro">🏙️ ریزاقلیم</button>
+  <button class="v34-tab" data-v34="calendar">📅 تقویم اقلیمی</button>
+  <button class="v34-tab" data-v34="accuracy">🎯 دقت پیش‌بینی</button>
+  <button class="v34-tab" data-v34="storms">🌩️ رهگیری سامانه‌ها</button>
+ </nav>
+ <section class="v34-pane active" id="v34-radar">
+  <div class="v34-card"><h3>🛰️ پویانمایی رادار بارش</h3>
+   <p class="v34-muted">تصویر راداری مشاهده‌شده در زمان‌های اخیر و فریم‌های پیش‌بینی کوتاه‌مدت، اگر سرویس ارائه کند. این لایه با پیش‌بینی عددی هواشناسی یکی نیست.</p>
+   <div class="v34-map" id="v34-radar-map"></div>
+   <div class="v34-row" style="margin-top:10px"><button class="v34-btn" id="v34-radar-load">دریافت فریم‌های تازه</button><button class="v34-btn" id="v34-radar-play">▶ پخش</button><span class="v34-badge" id="v34-radar-time">در انتظار داده</span></div>
+   <input class="v34-slider" id="v34-radar-slider" type="range" min="0" max="0" value="0" disabled>
+   <div class="v34-status" id="v34-radar-status">برای دریافت تصاویر راداری، دکمه را بزن.</div>
+   <p class="v34-muted">منبع رادار: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener" style="color:#a6ffd0">RainViewer</a>. پوشش راداری ایران ممکن است محدود باشد؛ نبود تصویر به معنی نبود بارش نیست.</p>
+  </div>
+ </section>
+ <section class="v34-pane" id="v34-micro">
+  <div class="v34-card"><h3>🏙️ مقایسهٔ ریزاقلیم اطراف شهر</h3><p class="v34-muted">پنج نقطه پیرامون مکان انتخاب‌شده از مدل هواشناسی پرس‌وجو می‌شوند. این‌ها برآورد شبکهٔ مدل‌اند، نه اندازه‌گیری ایستگاه محلی.</p>
+   <div class="v34-row"><button class="v34-btn" id="v34-micro-load">مقایسهٔ نقاط اطراف</button><span class="v34-badge" id="v34-micro-place">مکان انتخاب‌شده</span></div>
+   <div class="v34-grid" id="v34-micro-results"></div><div class="v34-status" id="v34-micro-status">برای دریافت دادهٔ زنده دکمه را بزن.</div>
+  </div>
+ </section>
+ <section class="v34-pane" id="v34-calendar">
+  <div class="v34-card"><h3>📅 تقویم اقلیمی امروز و فردا</h3><p class="v34-muted">پیش‌بینی امروز و فردا با میانگین همان تاریخ در پنج سال گذشته مقایسه می‌شود. دادهٔ گذشته از آرشیو هواشناسی Open-Meteo می‌آید.</p>
+   <div class="v34-row"><button class="v34-btn" id="v34-calendar-load">ساخت تقویم اقلیمی</button></div>
+   <div id="v34-calendar-results" class="v34-grid"></div><div class="v34-status" id="v34-calendar-status">هنوز داده‌ای دریافت نشده است.</div>
+  </div>
+ </section>
+ <section class="v34-pane" id="v34-accuracy">
+  <div class="v34-card"><h3>🎯 سنجش دقت پیش‌بینی</h3><p class="v34-muted">پیش‌بینی یک‌روز-قبلِ مدل با دادهٔ آرشیویِ همان ساعت مقایسه می‌شود. معیار اصلی، میانگین خطای مطلق دما (MAE) است؛ این عدد امتیاز تضمینی برای پیش‌بینی آینده نیست.</p>
+   <div class="v34-row"><button class="v34-btn" id="v34-accuracy-load">محاسبهٔ دقت هفت روز گذشته</button><span class="v34-badge">مدل: ECMWF IFS</span></div>
+   <div class="v34-grid"><div class="v34-card"><div class="v34-muted">میانگین خطای دما</div><div class="v34-metric" id="v34-mae">—</div></div><div class="v34-card"><div class="v34-muted">تعداد ساعت‌های مقایسه‌شده</div><div class="v34-metric" id="v34-accuracy-count">—</div></div></div>
+   <div class="v34-status" id="v34-accuracy-status">برای محاسبه، دکمه را بزن. در صورت نبود آرشیو مدل، نتیجه نمایش داده نمی‌شود.</div>
+  </div>
+ </section>
+ <section class="v34-pane" id="v34-storms">
+  <div class="v34-card"><h3>🌩️ رهگیری سامانه‌های بارشی تا فردا</h3><p class="v34-muted">بر پایهٔ پیش‌بینی ساعتی ۴۸ ساعت آینده برای مراکز استان‌ها؛ نقاط و ساعت‌های دارای احتمال بارش/باد قابل‌توجه یا رعدوبرق فهرست می‌شوند. این ابزار هشدار رسمی یا مسیر قطعی طوفان نیست.</p>
+   <div class="v34-row"><button class="v34-btn" id="v34-storm-load">بررسی سامانه‌های تا فردا</button><span class="v34-badge">بازه: ۴۸ ساعت آینده</span></div>
+   <div id="v34-storm-results"></div><div class="v34-status" id="v34-storm-status">برای دریافت آخرین پیش‌بینی، دکمه را بزن.</div>
+  </div>
+ </section>`;
+ host.append(shell);
+ shell.querySelectorAll('.v34-tab').forEach(b=>b.addEventListener('click',()=>{
+  shell.querySelectorAll('.v34-tab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  shell.querySelectorAll('.v34-pane').forEach(x=>x.classList.toggle('active',x.id==='v34-'+b.dataset.v34));
+  if(b.dataset.v34==='radar'&&v34RadarMap)setTimeout(()=>v34RadarMap.invalidateSize(),100);
+ }));
+})();
+let v34RadarMap=null,v34RadarLayer=null,v34RadarHost='https://tilecache.rainviewer.com',v34RadarFrames=[],v34RadarTimer=null,v34RadarIndex=0,v34ForecastCache=null;
+function v34Place(){return lastWeatherPlace||{lat:cities[Number(citySel.value)||10][2],lon:cities[Number(citySel.value)||10][3],label:cities[Number(citySel.value)||10][1]}}
+function v34SetStatus(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg}
+function v34EnsureRadarMap(){
+ if(v34RadarMap||!window.L)return;
+ v34RadarMap=L.map('v34-radar-map',{zoomControl:true,scrollWheelZoom:true}).setView([32.4,53.7],5);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(v34RadarMap);
+ L.rectangle([[24,43],[40,64]],{color:'#42df9b',weight:1,fill:false,interactive:false}).addTo(v34RadarMap);
+}
+async function v34LoadRadar(){
+ v34EnsureRadarMap();if(!v34RadarMap){v34SetStatus('v34-radar-status','نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');return}
+ v34SetStatus('v34-radar-status','در حال دریافت فریم‌های راداری…');
+ try{
+  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!r.ok)throw Error('radar');const j=await r.json();
+  v34RadarHost=j.host||'https://tilecache.rainviewer.com';const past=j.radar?.past||[],nowcast=j.radar?.nowcast||[];v34RadarFrames=[...past,...nowcast];
+  if(!v34RadarFrames.length)throw Error('no frames');
+  const slider=document.getElementById('v34-radar-slider');slider.max=String(v34RadarFrames.length-1);slider.value=String(v34RadarFrames.length-1);slider.disabled=false;
+  v34RadarIndex=v34RadarFrames.length-1;v34ShowRadarFrame(v34RadarIndex);
+  v34SetStatus('v34-radar-status','فریم‌های موجود: '+past.length+' گذشته و '+nowcast.length+' پیش‌بینی کوتاه‌مدت. پوشش مکانی رادار ممکن است در ایران کامل نباشد.');
+ }catch(e){v34SetStatus('v34-radar-status','دادهٔ رادار اکنون از سرویس دریافت نشد یا فریمی برای این بازه موجود نیست. بعداً دوباره تلاش کن.')}
+}
+function v34ShowRadarFrame(i){
+ const f=v34RadarFrames[i];if(!f||!v34RadarMap)return;
+ if(v34RadarLayer)v34RadarMap.removeLayer(v34RadarLayer);
+ const url=v34RadarHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png';
+ v34RadarLayer=L.tileLayer(url,{opacity:.72,maxNativeZoom:7,maxZoom:10,attribution:'Weather radar © RainViewer'}).addTo(v34RadarMap);
+ const d=new Date(f.time*1000);document.getElementById('v34-radar-time').textContent=d.toLocaleString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',month:'2-digit',day:'2-digit'})+(i>=((v34RadarFrames.length)-(v34RadarFrames.filter(x=>x.time<=((v34RadarFrames.at(-1)||{}).time||0))).length)?'':'');
+ document.getElementById('v34-radar-slider').value=String(i);v34RadarIndex=i;
+}
+document.addEventListener('input',e=>{if(e.target?.id==='v34-radar-slider')v34ShowRadarFrame(Number(e.target.value))});
+document.addEventListener('click',e=>{
+ if(e.target?.id==='v34-radar-load')v34LoadRadar();
+ if(e.target?.id==='v34-radar-play'){
+  const b=e.target;if(v34RadarTimer){clearInterval(v34RadarTimer);v34RadarTimer=null;b.textContent='▶ پخش';return}
+  if(!v34RadarFrames.length){v34LoadRadar();return}
+  b.textContent='⏸ توقف';v34RadarTimer=setInterval(()=>{v34RadarIndex=(v34RadarIndex+1)%v34RadarFrames.length;v34ShowRadarFrame(v34RadarIndex)},650);
+ }
+});
+async function v34LoadMicro(){
+ const p=v34Place(),offsets=[[0,0],[.045,0],[-.045,0],[0,.055],[0,-.055]],names=['مرکز','شمال','جنوب','شرق','غرب'];
+ const lat=offsets.map(o=>p.lat+o[0]).join(','),lon=offsets.map(o=>p.lon+o[1]).join(',');
+ v34SetStatus('v34-micro-status','در حال دریافت برآورد پنج نقطه از مدل…');
+ try{
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&forecast_days=2&timezone=auto';
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('micro');const raw=await r.json(),rows=Array.isArray(raw)?raw:[raw];
+  const box=document.getElementById('v34-micro-results');box.innerHTML='';
+  rows.forEach((x,i)=>{const c=x.current||{},card=document.createElement('div');card.className='v34-card';card.innerHTML='<b>'+names[i]+'</b><div class="v34-metric">'+(Number.isFinite(Number(c.temperature_2m))?Number(c.temperature_2m).toFixed(1)+'°':'—')+'</div><div class="v34-muted">رطوبت '+(c.relative_humidity_2m??'—')+'٪ · بارش '+(c.precipitation??'—')+' mm<br>باد '+(c.wind_speed_10m??'—')+' km/h</div>';box.append(card)});
+  document.getElementById('v34-micro-place').textContent=p.label;
+  v34SetStatus('v34-micro-status','دادهٔ مدل دریافت شد. نقاط پیرامونی با فاصلهٔ تقریبی ۵ کیلومتر انتخاب شده‌اند؛ تفکیک مکانی مدل محدود است.');
+ }catch(e){v34SetStatus('v34-micro-status','دادهٔ مدل برای مقایسه دریافت نشد. اتصال را بررسی کن و دوباره تلاش کن.')}
+}
+document.addEventListener('click',e=>{if(e.target?.id==='v34-micro-load')v34LoadMicro()});
+function v34DateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function v34LoadCalendar(){
+ const p=v34Place(),tz=lastWeatherData?.timezone||'auto';v34SetStatus('v34-calendar-status','در حال دریافت پیش‌بینی و آرشیو پنج سال گذشته…');
+ try{
+  const fUrl='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=2&timezone='+encodeURIComponent(tz);
+  const fr=await fetch(fUrl,{cache:'no-store'});if(!fr.ok)throw Error('forecast');const fd=await fr.json();
+  const dates=fd.daily.time.slice(0,2),years=[1,2,3,4,5].map(n=>new Date().getFullYear()-n),cards=[];
+  for(let di=0;di<dates.length;di++){
+   const date=dates[di],md=date.slice(5),hist=await Promise.allSettled(years.map(async y=>{
+    const d=y+'-'+md,u='https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat+'&longitude='+p.lon+'&start_date='+d+'&end_date='+d+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone='+encodeURIComponent(tz);
+    const rr=await fetch(u);if(!rr.ok)throw Error('archive');const x=await rr.json();return {max:x.daily?.temperature_2m_max?.[0],min:x.daily?.temperature_2m_min?.[0],rain:x.daily?.precipitation_sum?.[0]};
+   }));
+   const ok=hist.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>Number.isFinite(Number(x.max))&&Number.isFinite(Number(x.min)));
+   const avg=(key)=>ok.length?ok.reduce((a,x)=>a+Number(x[key]||0),0)/ok.length:null;
+   cards.push({date,max:fd.daily.temperature_2m_max[di],min:fd.daily.temperature_2m_min[di],rain:fd.daily.precipitation_sum?.[di],normalMax:avg('max'),normalMin:avg('min'),normalRain:avg('rain'),count:ok.length});
+  }
+  const box=document.getElementById('v34-calendar-results');box.innerHTML='';
+  cards.forEach(c=>{const el=document.createElement('div');el.className='v34-card';el.innerHTML='<b>'+new Date(c.date+'T12:00:00').toLocaleDateString('fa-IR',{weekday:'long',month:'long',day:'numeric'})+'</b><div class="v34-metric">'+Number(c.min).toFixed(1)+'° تا '+Number(c.max).toFixed(1)+'°</div><div class="v34-muted">بارش پیش‌بینی: '+(c.rain??'—')+' mm<br>میانگین پنج‌سالهٔ بیشینه: '+(c.normalMax===null?'—':c.normalMax.toFixed(1)+'°')+' · کمینه: '+(c.normalMin===null?'—':c.normalMin.toFixed(1)+'°')+'<br>بارش تاریخی میانگین: '+(c.normalRain===null?'—':c.normalRain.toFixed(1)+' mm')+'<br>سال‌های دارای داده: '+c.count+'/5</div>';box.append(el)});
+  v34SetStatus('v34-calendar-status','مقایسه بر پایهٔ آرشیو روز هم‌تاریخ در پنج سال پیشین است؛ تعداد سال‌های در دسترس برای هر روز جداگانه نشان داده شده.');
+ }catch(e){v34SetStatus('v34-calendar-status','آرشیو یا پیش‌بینی برای این مکان/تاریخ در دسترس نبود؛ دادهٔ ناقص را به‌عنوان میانگین نمایش ندادیم.')}
+}
+document.addEventListener('click',e=>{if(e.target?.id==='v34-calendar-load')v34LoadCalendar()});
+async function v34LoadAccuracy(){
+ const p=v34Place();v34SetStatus('v34-accuracy-status','در حال دریافت پیش‌بینی‌های ثبت‌شده و دادهٔ آرشیوی…');
+ try{
+  const tz=lastWeatherData?.timezone||'auto';
+  const q='latitude='+p.lat+'&longitude='+p.lon+'&hourly=temperature_2m_previous_day1&past_days=7&forecast_days=1&timezone='+encodeURIComponent(tz)+'&models=ecmwf_ifs025';
+  const pr=await fetch('https://previous-runs-api.open-meteo.com/v1/forecast?'+q);if(!pr.ok)throw Error('previous runs');const prev=await pr.json();
+  const times=prev.hourly?.time||[],pred=prev.hourly?.temperature_2m_previous_day1||[];
+  if(!times.length||!pred.some(v=>Number.isFinite(Number(v))))throw Error('no previous forecasts');
+  const start=times[0].slice(0,10),end=times[times.length-1].slice(0,10);
+  const au='https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat+'&longitude='+p.lon+'&start_date='+start+'&end_date='+end+'&hourly=temperature_2m&timezone='+encodeURIComponent(tz);
+  const ar=await fetch(au);if(!ar.ok)throw Error('observations');const obs=await ar.json();
+  const map=new Map((obs.hourly?.time||[]).map((t,i)=>[t,Number(obs.hourly.temperature_2m[i])]));
+  const errors=[];times.forEach((t,i)=>{const actual=map.get(t),forecast=Number(pred[i]);if(Number.isFinite(actual)&&Number.isFinite(forecast))errors.push(Math.abs(forecast-actual))});
+  if(!errors.length)throw Error('no matching timestamps');
+  const mae=errors.reduce((a,b)=>a+b,0)/errors.length;
+  document.getElementById('v34-mae').textContent=mae.toFixed(2)+'°C';document.getElementById('v34-accuracy-count').textContent=String(errors.length);
+  v34SetStatus('v34-accuracy-status','میانگین خطای مطلق دما در بازهٔ بررسی‌شده: '+mae.toFixed(2)+' درجه. مقایسهٔ پیش‌بینی ۲۴ ساعت قبل با آرشیو Open-Meteo است؛ آرشیو بازتحلیل، مشاهدهٔ مستقیم ایستگاه محلی نیست.');
+ }catch(e){document.getElementById('v34-mae').textContent='—';document.getElementById('v34-accuracy-count').textContent='—';v34SetStatus('v34-accuracy-status','سرویس آرشیو پیش‌بینی یا دادهٔ مرجع برای این مدل/مکان پاسخ کامل نداد؛ برای جلوگیری از عدد گمراه‌کننده، امتیاز دقت ساخته نشد.')}
+}
+document.addEventListener('click',e=>{if(e.target?.id==='v34-accuracy-load')v34LoadAccuracy()});
+async function v34LoadStorms(){
+ v34SetStatus('v34-storm-status','در حال بررسی پیش‌بینی ساعتی ۴۸ ساعت آینده برای مراکز استان‌ها…');
+ try{
+  let rows=rainForecastRows||[];
+  if(!rows.length){
+   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
+   const u='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation_probability,precipitation,wind_speed_10m,weather_code&forecast_days=2&timezone=auto';
+   const r=await fetch(u);if(!r.ok)throw Error('forecast');const raw=await r.json(),arr=Array.isArray(raw)?raw:[raw];rows=arr.map((x,i)=>({city:cities[i][1],hourly:x.hourly||{}}));
+  }
+  const events=[];
+  rows.forEach((r,ci)=>{
+   const h=r.hourly||{},ts=h.time||[];
+   for(let i=0;i<Math.min(48,ts.length);i++){
+    const prob=Number(h.precipitation_probability?.[i]||0),rain=Number(h.precipitation?.[i]||0),wind=Number(h.wind_speed_10m?.[i]||0),code=Number(h.weather_code?.[i]||0);
+    const thunder=[95,96,99].includes(code),heavy=prob>=60||rain>=1,windy=wind>=50;
+    if(thunder||heavy||windy)events.push({city:r.city||cities[ci]?.[1]||'—',time:ts[i],prob,rain,wind,thunder,heavy,windy});
+   }
+  });
+  const grouped=new Map();events.forEach(e=>{const k=e.city;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(e)});
+  const box=document.getElementById('v34-storm-results');box.innerHTML='';
+  if(!events.length){box.innerHTML='<div class="v34-card">در دادهٔ فعلی، در مراکز استان‌های بررسی‌شده شاخصی از آستانه‌های این ابزار پیدا نشد.</div>'}
+  [...grouped.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,18).forEach(([city,list])=>{
+   const peak=list.reduce((a,b)=>b.prob>a.prob?b:a,list[0]),first=list[0],last=list[list.length-1],el=document.createElement('div');el.className='v34-card';
+   el.innerHTML='<b>🌧️ '+city+'</b><div class="v34-muted">بازهٔ احتمالی: '+first.time.slice(5,16).replace('T',' · ')+' تا '+last.time.slice(11,16)+'<br>بیشترین احتمال بارش: '+Math.max(...list.map(x=>x.prob))+'٪ · بیشترین باد: '+Math.round(Math.max(...list.map(x=>x.wind)))+' km/h'+(list.some(x=>x.thunder)?'<br>⛈️ رعدوبرق در برخی ساعت‌ها در مدل پیش‌بینی شده است.':'')+'</div>';
+   box.append(el);
+  });
+  v34SetStatus('v34-storm-status','بررسی '+rows.length+' نقطهٔ شهری انجام شد. این فهرست بر اساس آستانه‌های تحلیلی سایت است و جایگزین هشدار رسمی نیست.');
+ }catch(e){v34SetStatus('v34-storm-status','دادهٔ پیش‌بینی برای رهگیری سامانه‌ها دریافت نشد. بعداً دوباره تلاش کن.')}
+}
+document.addEventListener('click',e=>{if(e.target?.id==='v34-storm-load')v34LoadStorms()});
+
+
 </script>
 </body></html>
