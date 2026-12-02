@@ -314,6 +314,7 @@ async function loadAt(latitude,longitude,label,cityRecord=null){
  }
  const idx=times.reduce((best,t,i)=>Math.abs(wallClockValue(t)-selectedValue)<Math.abs(wallClockValue(times[best])-selectedValue)?i:best,0);
  const selectedLabel=times[idx];
+ updateV2ForWeather(data,idx,latitude,longitude,label);
  const code=data.hourly.weather_code[idx],kind=weatherKind(code),temp=n(data.hourly.temperature_2m[idx]);
  const isDay=Number(data.hourly.is_day?.[idx] ?? 1)===1;
  const weatherIcon=(w,d)=>!d?({0:'🌙',1:'🌙',2:'☁️🌙',3:'☁️🌙'}[w]||icon[w]||'🌡️'):(icon[w]||'🌡️');
