@@ -65,7 +65,7 @@
   if(b.dataset.v34==='radar'&&v34RadarMap)setTimeout(()=>v34RadarMap.invalidateSize(),100);
  }));
 })();
-let v34RadarMap=null,v34RadarLayer=null,v34RadarFrames=[],v34RadarTimer=null,v34RadarIndex=0,v34ForecastCache=null;
+let v34RadarMap=null,v34RadarLayer=null,v34RadarHost='https://tilecache.rainviewer.com',v34RadarFrames=[],v34RadarTimer=null,v34RadarIndex=0,v34ForecastCache=null;
 function v34Place(){return lastWeatherPlace||{lat:cities[Number(citySel.value)||10][2],lon:cities[Number(citySel.value)||10][3],label:cities[Number(citySel.value)||10][1]}}
 function v34SetStatus(id,msg){const e=document.getElementById(id);if(e)e.textContent=msg}
 function v34EnsureRadarMap(){
@@ -79,7 +79,7 @@ async function v34LoadRadar(){
  v34SetStatus('v34-radar-status','در حال دریافت فریم‌های راداری…');
  try{
   const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!r.ok)throw Error('radar');const j=await r.json();
-  const past=j.radar?.past||[],nowcast=j.radar?.nowcast||[];v34RadarFrames=[...past,...nowcast];
+  v34RadarHost=j.host||'https://tilecache.rainviewer.com';const past=j.radar?.past||[],nowcast=j.radar?.nowcast||[];v34RadarFrames=[...past,...nowcast];
   if(!v34RadarFrames.length)throw Error('no frames');
   const slider=document.getElementById('v34-radar-slider');slider.max=String(v34RadarFrames.length-1);slider.value=String(v34RadarFrames.length-1);slider.disabled=false;
   v34RadarIndex=v34RadarFrames.length-1;v34ShowRadarFrame(v34RadarIndex);
@@ -89,8 +89,7 @@ async function v34LoadRadar(){
 function v34ShowRadarFrame(i){
  const f=v34RadarFrames[i];if(!f||!v34RadarMap)return;
  if(v34RadarLayer)v34RadarMap.removeLayer(v34RadarLayer);
- const host='https://tilecache.rainviewer.com';
- const url=host+f.path+'/256/{z}/{x}/{y}/2/1_1.png';
+ const url=v34RadarHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png';
  v34RadarLayer=L.tileLayer(url,{opacity:.72,maxNativeZoom:7,maxZoom:10,attribution:'Weather radar © RainViewer'}).addTo(v34RadarMap);
  const d=new Date(f.time*1000);document.getElementById('v34-radar-time').textContent=d.toLocaleString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',month:'2-digit',day:'2-digit'})+(i>=((v34RadarFrames.length)-(v34RadarFrames.filter(x=>x.time<=((v34RadarFrames.at(-1)||{}).time||0))).length)?'':'');
  document.getElementById('v34-radar-slider').value=String(i);v34RadarIndex=i;
