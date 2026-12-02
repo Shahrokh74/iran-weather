@@ -504,7 +504,7 @@ function setupV33Tabs(){
  const feature=document.createElement('section');feature.className='v33-feature';
  feature.innerHTML='<h2>✨ مرکز هوشمند نسخهٔ ۳.۳</h2><p class="v33-muted">ابزارهای تکمیلی بر پایهٔ دادهٔ پیش‌بینی شهر انتخاب‌شده؛ هرجا داده کافی نباشد، وضعیت نامشخص نمایش داده می‌شود.</p><div class="v33-feature-grid"><article class="v33-feature"><h3>🧬 Weather DNA</h3><div id="v33-dna" class="v33-big">در انتظار داده</div><p id="v33-dna-detail">الگوی کلی ۲۴ ساعت آیندهٔ شهر را خلاصه می‌کند.</p></article><article class="v33-feature"><h3>🚨 هشدارهای محلی</h3><div id="v33-alerts">پس از دریافت پیش‌بینی نمایش داده می‌شود.</div></article><article class="v33-feature"><h3>📈 خلاصهٔ ۲۴ ساعته</h3><div id="v33-range" class="v33-big">—</div><p id="v33-range-detail">کمینه، بیشینه و بارش احتمالی.</p></article><article class="v33-feature"><h3>📤 کارت اشتراک آب‌وهوا</h3><p id="v33-share-preview">هنوز شهری انتخاب نشده است.</p><button class="v33-action" id="v33-share" type="button">کپی خلاصهٔ هوا</button></article></div>';
  panes[4].append(feature);
- const status=document.getElementById('status');if(status)panes[4].append(status);
+
  const help=document.createElement('p');help.className='v33-nav-help';help.textContent='برای دیدن هر بخش، زبانهٔ مربوط را انتخاب کن. اطلاعات نقشه و پیش‌بینی از سرویس هواشناسی دریافت می‌شود.';nav.after(help);
  activateV33Tab('map');
 }
