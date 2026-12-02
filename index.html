@@ -196,9 +196,9 @@ async function chooseMapPoint(point){
 async function loadCityWeatherOnMap(){
  try{
   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,precipitation,cloud_cover&timezone=auto`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,cloud_cover&timezone=auto`;
   const r=await fetch(u);if(!r.ok)throw Error('map weather');const data=await r.json();const rows=Array.isArray(data)?data:[data];
-  rows.forEach((d,i)=>{const c=cities[i],cur=d.current;if(!cur)return;const m=L.marker([c[2],c[3]],{icon:markerIcon(cur.weather_code)}).addTo(map);m.bindPopup(`<b>${c[1]}</b><br>${icon[cur.weather_code]||'🌡️'} ${weatherText[cur.weather_code]||'وضعیت نامشخص'}<br>دما: ${Math.round(cur.temperature_2m)}°C<br>بارش: ${cur.precipitation??0} mm<br><small>برای انتخاب این شهر بزن</small>`);m.on('click',()=>{selectedPoint=null;citySel.value=i;load()});cityMarkers.push(m)});
+  rows.forEach((d,i)=>{const c=cities[i],cur=d.current;if(!cur)return;const m=L.marker([c[2],c[3]],{icon:markerIcon(cur.weather_code)}).addTo(map);m.bindPopup(`<b>${c[1]}</b><br>${icon[cur.weather_code]||'🌡️'} ${weatherText[cur.weather_code]||'وضعیت نامشخص'}<br>دما: ${Math.round(cur.temperature_2m)}°C<br>رطوبت: ${Math.round(cur.relative_humidity_2m??0)}٪<br>بارش: ${cur.precipitation??0} mm<br><small>برای انتخاب این شهر بزن</small>`);m.on('click',()=>{selectedPoint=null;citySel.value=i;load()});cityMarkers.push(m)});
   $('mapStatus').textContent='آب‌وهوای فعلی ۳۱ مرکز استان روی نقشه';
  }catch(e){$('mapStatus').textContent='نمایش وضعیت شهرها روی نقشه موقتاً در دسترس نیست.';console.warn(e)}
 }
