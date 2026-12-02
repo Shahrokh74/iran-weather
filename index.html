@@ -126,7 +126,7 @@ const cities=[
 ];
 const $=id=>document.getElementById(id);
 const citySel=$('city');cities.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=c[1]+' — '+c[0];citySel.append(o)});
-let selectedPoint=null, map=null, cityMarkers=[], satelliteLayer=null, streetLayer=null, soundOn=true, audioCtx=null;
+let selectedPoint=null, map=null, cityMarkers=[], satelliteLayer=null, streetLayer=null, selectedPin=null, soundOn=true, audioCtx=null;
 const iranBounds=[[24,43],[40,64]];
 function initMap(){
  if(!window.L){$('mapStatus').textContent='نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.';return}
@@ -134,12 +134,35 @@ function initMap(){
  streetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
  satelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
  streetLayer.addTo(map);L.control.layers({'نقشه خیابانی':streetLayer,'ماهواره‌ای':satelliteLayer},null,{position:'topright'}).addTo(map);
- map.on('click',e=>{selectedPoint={lat:e.latlng.lat,lon:e.latlng.lng,label:'نقطه انتخابی روی نقشه'};loadAt(selectedPoint.lat,selectedPoint.lon,selectedPoint.label)});
+ map.on('click',e=>chooseMapPoint(e.latlng));
  setTimeout(()=>map.invalidateSize(),250);
 }
 function playPop(){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(620,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(300,audioCtx.currentTime+.075);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.008);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.095);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.1)}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('button'))playPop()});
 function markerIcon(code){const k=weatherKind(code),em=icon[code]||'🌡️',trail=k==='rainy'?'<div class="drops"><i></i><i></i><i></i></div>':k==='snowy'?'<div class="drops"><i>❄</i><i>❄</i><i>❄</i></div>':'';return L.divIcon({className:'',html:`<div class="wx-marker ${k}"><span>${em}</span>${trail}</div>`,iconSize:[42,52],iconAnchor:[21,24]})}
+async function chooseMapPoint(point){
+ const lat=point.lat, lon=point.lng;
+ if(lat<24 || lat>40 || lon<43 || lon>64){$('mapStatus').textContent='لطفاً یک نقطه داخل محدوده ایران انتخاب کن.';return}
+ selectedPoint={lat,lon,label:'در حال شناسایی شهر…'};
+ if(selectedPin)map.removeLayer(selectedPin);
+ selectedPin=L.marker([lat,lon],{title:'موقعیت انتخاب‌شده'}).addTo(map).bindPopup('در حال شناسایی نام شهر…').openPopup();
+ $('mapStatus').textContent='در حال شناسایی شهر و منطقه…';
+ let label='موقعیت انتخاب‌شده';
+ try{
+  const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&addressdetails=1&accept-language=fa`;
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('reverse geocoding unavailable');
+  const place=await response.json(), a=place.address||{};
+  label=a.city||a.town||a.village||a.municipality||a.county||a.suburb||a.state_district||a.state||place.name||'موقعیت انتخاب‌شده';
+  if(a.state && a.state!==label)label+=`، ${a.state}`;
+ }catch(err){console.warn('Reverse geocoding:',err);label=`نقطه روی نقشه (${lat.toFixed(3)}, ${lon.toFixed(3)})`}
+ selectedPoint={lat,lon,label};
+ const old=$('city').querySelector('option[value="custom"]');if(old)old.remove();
+ const option=document.createElement('option');option.value='custom';option.textContent=label+' — نقطه انتخابی';$('city').append(option);$('city').value='custom';
+ selectedPin.setPopupContent(`<b>${label}</b><br><small>موقعیت انتخاب‌شده روی نقشه</small>`).openPopup();
+ $('mapStatus').textContent='مکان انتخاب‌شده: '+label;
+ await loadAt(lat,lon,label);
+}
 async function loadCityWeatherOnMap(){
  try{
   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
@@ -191,7 +214,8 @@ function fmtTime(s){return s.slice(11,16)}
 function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('fa-IR',{weekday:'long',day:'numeric',month:'short'})}
 function n(v){return Math.round(v)}
 async function load(){
- const c=cities[+citySel.value];selectedPoint=null;return loadAt(c[2],c[3],c[1],c);
+ if(citySel.value==='custom' && selectedPoint){return loadAt(selectedPoint.lat,selectedPoint.lon,selectedPoint.label)}
+ const c=cities[+citySel.value];selectedPoint=null;if(selectedPin){map.removeLayer(selectedPin);selectedPin=null}return loadAt(c[2],c[3],c[1],c);
 }
 async function loadAt(latitude,longitude,label,cityRecord=null){
  const c=cityRecord||[ '',label,latitude,longitude],dt=$('dateTime').value;
@@ -232,7 +256,7 @@ function requestUserLocation(){
  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
 $('locateBtn').addEventListener('click',requestUserLocation);
-$('resetMapBtn').addEventListener('click',()=>{selectedPoint=null;map.fitBounds(iranBounds);citySel.value=0;load()});
+$('resetMapBtn').addEventListener('click',()=>{selectedPoint=null;if(selectedPin){map.removeLayer(selectedPin);selectedPin=null}const custom=$('city').querySelector('option[value="custom"]');if(custom)custom.remove();map.fitBounds(iranBounds);citySel.value=0;load()});
 $('soundToggle').addEventListener('click',()=>{soundOn=!soundOn;$('soundToggle').textContent=soundOn?'🔊 صدای دکمه: روشن':'🔇 صدای دکمه: خاموش';$('soundToggle').setAttribute('aria-pressed',String(soundOn))});
 $('go').addEventListener('click',load);citySel.addEventListener('change',load);
 initMap();loadCityWeatherOnMap();load();
