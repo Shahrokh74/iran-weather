@@ -3,9 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shahrokh Weather V3.6 | آب‌وهوای هوشمند ایران</title>
+<title>Shahrokh Weather V4.52 | مرکز هوشمند آب‌وهوای ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+/* ===== V4.50 live detail APIs ===== */
+(()=>{
+ const $415=id=>document.getElementById(id);
+ const put=(id,value)=>{const e=$415(id);if(e)e.textContent=value};
+ const val=(x,d=1)=>Number.isFinite(Number(x))?Number(x).toFixed(d):'—';
+ const uvLabel=v=>v<3?'کم':v<6?'متوسط':v<8?'زیاد':v<11?'خیلی زیاد':'بسیار شدید';
+ const moon=(date)=>{const d=new Date(date+'T12:00:00Z');const syn=29.530588853;let days=(d.getTime()-Date.UTC(2000,0,6,18,14))/86400000;let age=((days%syn)+syn)%syn;let illum=(1-Math.cos(2*Math.PI*age/syn))/2;let names=['ماه نو','هلال افزاینده','تربیع اول','کوژ افزاینده','ماه کامل','کوژ کاهنده','تربیع آخر','هلال کاهنده'];let ix=Math.round(age/syn*8)%8;return {name:names[ix],illum:Math.round(illum*100)}}; 
+ const point=()=>{if(typeof selectedPoint!=='undefined'&&selectedPoint&&Number.isFinite(+selectedPoint.lat))return {lat:+selectedPoint.lat,lon:+selectedPoint.lon,label:selectedPoint.label||'نقطهٔ انتخاب‌شده'};const sel=$415('city');if(sel&&typeof cities!=='undefined'&&cities[+sel.value]){const c=cities[+sel.value];return {lat:+c[2],lon:+c[3],label:c[1]}}return null};
+ async function json(url){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+ async function loadDetails(){
+  const p=point();if(!p){put('v415Status','ابتدا یک شهر را از فهرست اصلی انتخاب کن.');return}
+  put('v415Status','در حال دریافت داده‌های واقعی از Open-Meteo…');
+  const q='temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,pressure_msl,surface_pressure,visibility,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code';
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current='+q+'&hourly=temperature_2m,soil_temperature_0cm,et0_fao_evapotranspiration,precipitation_probability,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset,daylight_duration,uv_index_max,wind_gusts_10m_max&forecast_days=2&timezone=auto';
+  const airUrl='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+p.lat+'&longitude='+p.lon+'&current=us_aqi,european_aqi,pm2_5,pm10,dust,aerosol_optical_depth&timezone=auto';
+  const [w,a]=await Promise.all([json(u),json(airUrl).catch(()=>null)]);
+  const c=w.current||{},d=w.daily||{},h=w.hourly||{},date=(c.time||'').slice(0,10);
+  put('v415Humidity',val(c.relative_humidity_2m,0)+'٪');put('v415Dew',val(c.dew_point_2m)+'°');put('v415Pressure',val(c.pressure_msl,0));put('v415Visibility',val(c.visibility/1000,1));put('v415UV',val(c.uv_index,1));put('v415UVText',uvLabel(Number(c.uv_index)||0));put('v415Gust',val(c.wind_gusts_10m,0));
+  put('v415Sunrise',(d.sunrise?.[0]||'').slice(11,16)||'—');put('v415Sunset',(d.sunset?.[0]||'').slice(11,16)||'—');put('v415Daylight',val((d.daylight_duration?.[0]||0)/3600,2));
+  const m=moon(date);put('v415Moon',m.name);put('v415MoonIllum','روشنایی تقریبی '+m.illum+'٪');
+  const ac=a?.current||{};const aqi=Number(ac.us_aqi);let aqTxt=Number.isFinite(aqi)?'US AQI: '+Math.round(aqi)+' · PM2.5: '+val(ac.pm2_5,1)+' µg/m³ · PM10: '+val(ac.pm10,1)+' µg/m³':'شاخص کیفیت هوا در این درخواست دریافت نشد.';
+  aqTxt+=' · گردوغبار: '+val(ac.dust,1)+' µg/m³ · AOD: '+val(ac.aerosol_optical_depth,3);
+  const ael=$415('v415Air');if(ael)ael.textContent=aqTxt;
+  const soil=h.soil_temperature_0cm?.[0],et=h.et0_fao_evapotranspiration?.[0];const ag=$415('v415Agri');if(ag)ag.textContent='دمای خاک سطحی: '+val(soil)+'°C · تبخیر و تعرق مرجع ET₀ امروز/ساعت نخست: '+val(et,2)+' mm · این داده‌ها پیش‌بینی مدل‌اند.';
+  await loadWindGrid(p);
+  put('v415Status','دادهٔ '+p.label+' دریافت شد · زمان محلی داده: '+(c.time||'نامشخص')+' · منبع: Open-Meteo. برخی متغیرها برآورد مدل هستند.');
+ }
+ async function loadWindGrid(p){
+  const pts=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)pts.push([p.lat+y*.35,p.lon+x*.45]);
+  const lat=pts.map(x=>x[0]).join(','),lon=pts.map(x=>x[1]).join(',');
+  const data=await json('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=wind_speed_10m,wind_direction_10m&timezone=auto');
+  const rows=Array.isArray(data)?data:[data];const el=$415('v415WindGrid');if(!el)return;
+  el.innerHTML=rows.map((r,i)=>{const c=r.current||{},dir=Number(c.wind_direction_10m)||0,spd=Number(c.wind_speed_10m);return '<div class="v415-wind-cell"><b style="transform:rotate('+dir+'deg)">↑</b><strong>'+val(spd,0)+' km/h</strong><span>نقطهٔ '+(i+1)+' · '+dir+'°</span></div>'}).join('');
+ }
+ async function loadMarine(){
+  const v=$415('v415Coast')?.value||'28.98,50.84',parts=v.split(',').map(Number),el=$415('v415Marine');if(el)el.textContent='در حال دریافت دادهٔ دریایی…';
+  try{const d=await json('https://marine-api.open-meteo.com/v1/marine?latitude='+parts[0]+'&longitude='+parts[1]+'&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&forecast_days=2&timezone=auto');const c=d.current||{};if(el)el.innerHTML='ارتفاع موج: <b>'+val(c.wave_height,2)+' m</b><br>جهت موج: <b>'+val(c.wave_direction,0)+'°</b><br>دورهٔ موج: <b>'+val(c.wave_period,1)+' s</b><br>دمای سطح دریا: <b>'+val(c.sea_surface_temperature,1)+'°C</b><br><small>زمان داده: '+(c.time||'—')+'</small>'}catch(e){if(el)el.textContent='دادهٔ دریایی برای این مختصات/زمان در دسترس نبود. سرویس را بعداً دوباره امتحان کن.'}
+ }
+ async function compare(){
+  const name=$415('v415CompareCity')?.value.trim();if(!name){put('v415Compare','نام شهر دوم را بنویس.');return}
+  const p=point();if(!p){put('v415Compare','ابتدا شهر اصلی را انتخاب کن.');return}
+  put('v415Compare','در حال یافتن شهر و دریافت داده…');
+  try{const g=await json('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(name)+'&count=1&language=fa&format=json');if(!g.results?.length)throw Error('شهر پیدا نشد');const c=g.results[0];const [a,b]=await Promise.all([json('https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=auto'),json('https://api.open-meteo.com/v1/forecast?latitude='+c.latitude+'&longitude='+c.longitude+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=auto')]);const x=a.current,y=b.current;const el=$415('v415Compare');if(el)el.innerHTML='<table><thead><tr><th>شاخص</th><th>'+p.label+'</th><th>'+c.name+'</th></tr></thead><tbody><tr><td>دما</td><td>'+val(x.temperature_2m)+'°C</td><td>'+val(y.temperature_2m)+'°C</td></tr><tr><td>رطوبت</td><td>'+val(x.relative_humidity_2m,0)+'٪</td><td>'+val(y.relative_humidity_2m,0)+'٪</td></tr><tr><td>باد</td><td>'+val(x.wind_speed_10m,0)+' km/h</td><td>'+val(y.wind_speed_10m,0)+' km/h</td></tr><tr><td>بارش کنونی</td><td>'+val(x.precipitation,1)+' mm</td><td>'+val(y.precipitation,1)+' mm</td></tr></tbody></table>'}catch(e){put('v415Compare','مقایسه انجام نشد: '+e.message)}
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+  $415('v415Refresh')?.addEventListener('click',()=>loadDetails().catch(e=>put('v415Status','خطا در دریافت داده: '+e.message)));
+  $415('v415MarineBtn')?.addEventListener('click',loadMarine);
+  $415('v415CompareBtn')?.addEventListener('click',compare);
+ });
+ window.v415LoadDetails=loadDetails;
+})();
+
+</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--glass:rgba(255,255,255,.13);--line:rgba(255,255,255,.22);--green:#42df9b}
@@ -129,31 +183,70 @@ button{ -webkit-tap-highlight-color:transparent}button:active{transform:scale(.9
 @media(max-width:600px){.v33-tab{min-width:92px;padding:10px 9px;font-size:12px}.v33-nav{margin-inline:-4px}.v33-marker{width:50px;height:50px}.v33-marker b{font-size:12px}}
 
 .v35-home{display:grid;gap:18px}.v35-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:stretch;padding:18px;border:1px solid #ffffff30;border-radius:24px;background:linear-gradient(120deg,#102b43dd,#234d62aa);overflow:hidden}.v35-hero-copy{align-self:center;padding:12px}.v35-kicker{color:#8ce7c1;font-size:12px;font-weight:700}.v35-hero h2{font-size:clamp(25px,5vw,42px);line-height:1.5;margin:12px 0}.v35-hero p,.v35-intro p,.v35-how p{color:#d7e8ef;line-height:2;font-size:14px}.v35-hero img{width:100%;height:250px;object-fit:cover;border-radius:18px}.v35-hero-tags{display:flex;flex-wrap:wrap;gap:8px}.v35-hero-tags span{font-size:11px;padding:7px 10px;border:1px solid #ffffff30;border-radius:30px;background:#ffffff12}.v35-intro,.v35-how{padding:18px;border:1px solid #ffffff25;border-radius:20px;background:#ffffff0d}.v35-intro h2,.v35-how h2{margin:0 0 8px}.v35-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.v35-photo-grid article{overflow:hidden;border:1px solid #ffffff25;border-radius:18px;background:#ffffff12;padding-bottom:12px}.v35-photo-grid img{width:100%;height:145px;object-fit:cover}.v35-photo-grid h3,.v35-photo-grid p{margin:9px 12px}.v35-photo-grid h3{font-size:14px}.v35-photo-grid p{font-size:12px;color:#d4e4eb;line-height:1.8}.v35-visual-map{height:145px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;font-size:42px;background:radial-gradient(circle at 50% 45%,#38b9a255,#17425d 70%)}.v35-visual-map span{font-size:14px}.v35-visual-map small{font-size:10px;color:#c8e8e4}.v35-back{margin:0 0 12px;border:1px solid #ffffff35;background:#ffffff15;color:#fff;border-radius:12px;padding:9px 13px;font:600 12px Vazirmatn;cursor:pointer}.v35-home~.v33-nav{position:static;flex-wrap:wrap;justify-content:stretch;background:transparent;padding:10px 0}.v35-home~.v33-nav .v33-tab{flex:1 1 190px;min-width:0;text-align:right;padding:14px;border-radius:15px}@media(max-width:680px){.v35-hero{grid-template-columns:1fr}.v35-hero img{height:180px}.v35-photo-grid{grid-template-columns:1fr}.v35-photo-grid img{height:170px}.v35-home~.v33-nav .v33-tab{flex-basis:100%}}.v35-copyright{display:inline-block;vertical-align:middle;font-size:10px;font-weight:600;color:#a6ffd0;letter-spacing:.15px;margin-inline-start:8px}.v35-rain-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0;padding:12px;border:1px solid #ffffff24;border-radius:14px;background:#ffffff0b;font-size:12px}.v35-rain-legend strong{grid-column:1/-1;color:#e8f7ff}.v35-rain-legend span{display:flex;align-items:center;gap:8px}.v35-rain-legend i{width:18px;height:12px;border-radius:4px;display:inline-block;flex:none}.v35-rain-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.v35-rain-controls input{flex:1;min-width:130px;accent-color:#58dca5}.v35-rain-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.v35-rain-actions button{flex:1}.v35-rain-controls label{font-size:12px}.v34-radar{height:430px;border-radius:16px;overflow:hidden;border:1px solid #ffffff35}@media(max-width:600px){.v34-radar{height:340px}.v35-rain-legend{grid-template-columns:1fr 1fr}}.v34-gear{position:fixed;left:16px;bottom:16px;z-index:1500;width:52px;height:52px;border-radius:50%;font-size:23px;padding:0;background:linear-gradient(135deg,#d9e8ff,#91b5d8);color:#13283d}.v34-settings{position:fixed;left:16px;bottom:78px;z-index:1501;width:min(330px,calc(100vw - 32px));padding:17px;border-radius:20px;background:rgba(8,26,43,.96);border:1px solid #ffffff3b;backdrop-filter:blur(20px);display:none}.v34-settings.open{display:block}.v34-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff1c;font-size:13px}.v34-setting input[type=checkbox]{width:20px;height:20px;accent-color:#42df9b}.v34-setting input[type=range]{width:130px;accent-color:#42df9b}.v34-note{font-size:11px;color:#c4d7e3;line-height:1.8}.v34-toolcard{background:#ffffff12;border:1px solid #ffffff25;border-radius:17px;padding:15px}.v34-radar{height:360px;border-radius:16px;overflow:hidden;border:1px solid #ffffff35;background:#dce7ed}.v34-action{background:#ffffff17;color:#fff;border:1px solid #ffffff35;box-shadow:none;padding:9px 13px}.v34-table{width:100%;border-collapse:collapse;font-size:12px}.v34-table td,.v34-table th{padding:9px 5px;text-align:right;border-bottom:1px solid #ffffff20}
+.v37-rain-card{margin-top:14px;padding:17px;border-radius:20px;background:linear-gradient(145deg,rgba(8,24,43,.94),rgba(15,39,62,.91));border:1px solid rgba(148,190,224,.19);color:#eef6ff;overflow:hidden}.v37-rain-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.v37-rain-head h2{font-size:17px;margin:0 0 5px}.v37-rain-head p{font-size:11px;color:#a9bfd4;line-height:1.8;margin:0}.v37-rain-selected{min-width:116px;padding:9px 12px;border-radius:13px;background:#102e4c;border:1px solid #47749b66;text-align:center;font-size:12px;color:#d9efff}.v37-rain-selected strong{display:block;font-size:17px;color:#fff;margin-top:3px;direction:ltr}.v37-rain-layout{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:stretch}.v37-rain-ylabels{height:154px;display:flex;flex-direction:column;justify-content:space-between;padding:1px 0 0;font-size:10px;color:#a9bfd4;text-align:left}.v37-rain-ylabels span{white-space:nowrap}.v37-rain-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#426783 #10263b;border-radius:10px;padding:0 2px 7px}.v37-rain-chart{position:relative;min-width:100%;width:max-content}.v37-rain-plot{height:154px;position:relative;border-radius:9px 9px 0 0;background:linear-gradient(to bottom,rgba(255,255,255,.025),rgba(255,255,255,.005));overflow:visible}.v37-rain-gridline{position:absolute;left:0;right:0;border-top:1px solid rgba(194,219,239,.16);pointer-events:none}.v37-rain-gridline:nth-child(1){top:0}.v37-rain-gridline:nth-child(2){top:33.333%}.v37-rain-gridline:nth-child(3){top:66.666%}.v37-rain-gridline:nth-child(4){bottom:0}.v37-rain-bars{position:absolute;inset:0;display:flex;align-items:stretch;gap:3px;z-index:2}.v37-rain-bar{position:relative;flex:0 0 6px;height:100%;cursor:pointer;outline:none;border-radius:5px 5px 1px 1px}.v37-rain-bar:focus-visible{outline:2px solid #fff;outline-offset:2px}.v37-rain-bar i{position:absolute;bottom:0;left:0;right:0;min-height:2px;border-radius:5px 5px 1px 1px;transition:height .18s,filter .18s}.v37-rain-bar.none i{background:#38536c}.v37-rain-bar.light i{background:linear-gradient(180deg,#9bdcff,#438ed0)}.v37-rain-bar.moderate i{background:linear-gradient(180deg,#62c7ff,#2479d0)}.v37-rain-bar.heavy i{background:linear-gradient(180deg,#8feaff,#2362df);box-shadow:0 0 8px #3c9bff66}.v37-rain-bar.selected i{filter:brightness(1.45);box-shadow:0 0 0 1px #fff,0 0 12px #73caffaa}.v37-rain-marker{position:absolute;z-index:4;top:0;bottom:0;width:1px;background:#f4fbff;pointer-events:none;left:3px;transition:left .12s}.v37-rain-marker:after{content:"";position:absolute;top:0;left:-3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 9px #fff}.v37-rain-pill{position:absolute;top:-25px;left:0;transform:translateX(-50%);white-space:nowrap;background:#f4f8fc;color:#16334c;border-radius:20px;padding:3px 9px;font-size:10px;font-weight:800;box-shadow:0 3px 12px #0005}.v37-rain-xaxis{display:flex;gap:0;height:26px;align-items:center;margin-top:5px;direction:ltr}.v37-rain-xaxis span{flex:0 0 36px;text-align:left;font-size:9px;color:#a9bfd4;white-space:nowrap}.v37-rain-foot{margin-top:11px;padding:10px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff12;font-size:11px;line-height:1.9;color:#b9ccdc}.v37-rain-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:#b9ccdc}.v37-rain-legend span{display:inline-flex;align-items:center;gap:5px}.v37-rain-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}@media(max-width:600px){.v37-rain-card{padding:13px}.v37-rain-layout{grid-template-columns:55px minmax(0,1fr);gap:5px}.v37-rain-ylabels{font-size:9px}.v37-rain-head h2{font-size:15px}.v37-rain-selected{min-width:100px}}
+/* ===== V4.01 Data Engine dashboard ===== */
+.v401-data-shell{display:grid;gap:15px}.v401-data-hero{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:20px;border:1px solid #ffffff2b;border-radius:22px;background:linear-gradient(125deg,#102b43ed,#20516a99)}.v401-kicker{font-size:10px;letter-spacing:1.6px;color:#8ce7c1;font-weight:800}.v401-data-hero h2{margin:6px 0;font-size:clamp(22px,4vw,32px)}.v401-data-hero p{margin:0;color:#d7e8ef;font-size:13px;line-height:2;max-width:760px}.v401-live-pill{padding:9px 13px;border:1px solid #ffffff30;border-radius:30px;background:#ffffff12;font-size:12px;white-space:nowrap}.v401-live-pill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7ce6b2;box-shadow:0 0 12px #7ce6b2;margin-inline-end:6px}.v401-data-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.v401-data-actions span{font-size:11px;color:#d6e8ed}.v401-source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.v401-source-card{min-width:0;padding:16px;border:1px solid #ffffff28;border-radius:18px;background:linear-gradient(145deg,#ffffff14,#071d2c66);display:flex;flex-direction:column;gap:8px}.v401-source-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.v401-source-top b{font-size:13px}.v401-source-card>strong{font-size:18px;color:#b9f5d6}.v401-source-card p{font-size:12px;color:#d7e8ef;line-height:1.9;margin:0;flex:1}.v401-source-card small{font-size:10px;color:#c1d5df;line-height:1.8}.v401-source-card a{font-size:11px;color:#9ee6ff;text-decoration:none}.v401-state{font-size:10px;padding:5px 8px;border-radius:30px;background:#ffffff17;color:#e8f7ef;border:1px solid #ffffff25;white-space:nowrap}.v401-state.ok{background:#087d4c55;border-color:#65e6a8aa;color:#b8ffdc}.v401-state.fail{background:#a93b3b55;border-color:#ff9b9baa;color:#ffd2d2}.v401-state.pending{background:#9c772b33;border-color:#e8c66c66;color:#ffe7a4}.v401-integrity{padding:17px;border-radius:19px;border:1px solid #ffffff26;background:#ffffff0d}.v401-integrity h3{margin:0 0 12px}.v401-integrity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}.v401-integrity-grid div{display:grid;gap:5px;padding:12px;border-radius:13px;background:#ffffff10}.v401-integrity-grid b{color:#a6ffd0;font-size:12px}.v401-integrity-grid span,.v401-integrity p{font-size:11px;line-height:1.9;color:#d4e4eb}.v401-integrity p{margin:12px 0 0}@media(max-width:600px){.v401-data-hero{padding:15px}.v401-source-grid{grid-template-columns:1fr}.v401-source-card{padding:14px}}
+/* ===== V4.03 satellite data diagnostics ===== */ .v402-satellite-shell{display:grid;gap:14px;margin-top:16px}.v402-satellite-hero{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:19px;border:1px solid #ffffff30;border-radius:20px;background:linear-gradient(125deg,#102b43ed,#24536b99)}.v402-kicker{font-size:10px;letter-spacing:1.5px;color:#8ce7c1;font-weight:800}.v402-satellite-hero h2{margin:7px 0;font-size:clamp(19px,3vw,26px)}.v402-satellite-hero p{margin:0;max-width:760px;color:#d7e8ef;font-size:12px;line-height:2}.v402-license{padding:12px 16px;border:1px solid #ffffff30;border-radius:15px;background:#ffffff12;text-align:center;font-weight:800;color:#b9f5d6;white-space:nowrap}.v402-license small{font-size:10px;color:#d7e8ef;font-weight:400}.v402-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.v402-actions span{font-size:11px;color:#d6e8ed}.v402-next{padding:17px;border-radius:19px;border:1px solid #ffffff26;background:#ffffff0d}.v402-next h3{margin:0 0 12px;font-size:16px}.v402-next p,.v402-footnote{font-size:11px;line-height:2;color:#d4e4eb;margin:12px 0 0}.v402-footnote{padding:12px 14px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff08}@media(max-width:600px){.v402-satellite-hero{padding:14px}.v402-actions button{width:100%}}
+
+.v415-shell{display:grid;gap:14px;padding:12px 0;color:#f5fbff}.v415-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px;border:1px solid #ffffff25;border-radius:22px;background:linear-gradient(125deg,#174d67bb,#182c4ddd)}.v415-hero h2{margin:7px 0;font-size:23px}.v415-hero p{margin:0;line-height:2;color:#d9eaf2;font-size:13px}.v415-kicker{font-size:10px;letter-spacing:1.5px;color:#82f0c3}.v415-live{white-space:nowrap;border:1px solid #68d8a555;background:#46ce9b18;padding:9px 12px;border-radius:30px;font-size:11px}.v415-live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55e6a5;margin-left:5px}.v415-toolbar,.v415-select-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.v415-toolbar button,.v415-select-row button{border:1px solid #78e2bd66;background:#1a98704a;color:white;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer}.v415-toolbar span{font-size:12px;color:#d7e8ef}.v415-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.v415-grid article{padding:13px;border:1px solid #ffffff24;border-radius:16px;background:#ffffff0d;min-width:0}.v415-grid small,.v415-grid span{display:block;color:#c6dce7;font-size:11px}.v415-grid strong{display:block;font-size:25px;margin:7px 0;overflow-wrap:anywhere}.v415-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.v415-card{padding:16px;border:1px solid #ffffff24;border-radius:18px;background:#ffffff0c;min-width:0}.v415-card h3{margin:0 0 12px;font-size:16px}.v415-note{font-size:11px;line-height:1.9;color:#bfd4df;margin:10px 0 0}.v415-facts,.v415-aqi{font-size:13px;line-height:2}.v415-wind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v415-wind-cell{padding:12px;text-align:center;border-radius:13px;background:#ffffff10;border:1px solid #ffffff1b}.v415-wind-cell b{display:block;font-size:23px}.v415-wind-cell span{font-size:12px;color:#d4e5ed}.v415-select-row select,.v415-select-row input{min-width:180px;flex:1;background:#18384b;color:white;border:1px solid #ffffff38;border-radius:11px;padding:10px;font:inherit}.v415-compare{overflow:auto;margin-top:12px;line-height:2}.v415-compare table{width:100%;border-collapse:collapse;font-size:12px}.v415-compare td,.v415-compare th{padding:9px;border-bottom:1px solid #ffffff20;text-align:right}.v415-sources{font-size:12px;line-height:2}.v415-sources a{color:#8debc4}.v415-sources p{margin:5px 0}.v415-warn{color:#ffd58b}.v415-good{color:#8ff0bf}@media(max-width:800px){.v415-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v415-columns{grid-template-columns:1fr}.v415-hero{display:block}.v415-live{display:inline-block;margin-top:12px}}@media(max-width:390px){.v415-grid{grid-template-columns:1fr 1fr}.v415-grid strong{font-size:21px}}
+
+
+</style>
+<style>
+.v450-favorites{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:11px 0 15px;padding:10px 12px;border:1px solid #ffffff27;border-radius:15px;background:#ffffff0b}
+.v450-favorites>strong{font-size:12px;color:#b9f5d6}.v450-favorite-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.v450-favorite-chip,.v450-small-action{border:1px solid #ffffff35;background:#ffffff12;color:#f4fbff;border-radius:11px;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}
+.v450-favorite-chip.active{background:#1b9a75aa;border-color:#76e5bf}.v450-small-action{background:#1a98704a;border-color:#78e2bd66}
+.v450-shell{display:grid;gap:14px;padding:12px 0;color:#f5fbff}.v450-hero{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;padding:18px;border:1px solid #ffffff2a;border-radius:20px;background:linear-gradient(125deg,#174d67bb,#182c4ddd)}.v450-hero h2{margin:8px 0;font-size:clamp(20px,3vw,27px)}.v450-hero p{margin:0;max-width:820px;color:#d9eaf2;font-size:12px;line-height:2}
+.v450-card{min-width:0;padding:16px;border:1px solid #ffffff26;border-radius:18px;background:#ffffff0d}.v450-card h3{margin:0 0 10px;font-size:15px}.v450-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.v450-head h3{margin:0}
+.v450-head button,.v450-form button,.v450-secondary{border:1px solid #78e2bd66;background:#1a98704a;color:white;border-radius:12px;padding:9px 13px;font:inherit;cursor:pointer}
+.v450-note{font-size:11px;line-height:1.9;color:#bfd4df;margin:7px 0}
+.v450-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.v450-controls select,.v450-form select,.v450-form textarea{min-width:145px;flex:1;background:#18384b;color:white;border:1px solid #ffffff38;border-radius:11px;padding:10px;font:inherit}
+.v450-alert-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}.v450-alert{padding:12px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff22;line-height:1.9;font-size:12px}.v450-alert strong{display:block;color:#a6ffd0;margin-bottom:4px}
+.v450-list{display:grid;gap:8px}.v450-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px;border-radius:13px;background:#ffffff0d;border:1px solid #ffffff20;font-size:12px;line-height:1.85}.v450-item b{display:block;color:#eaf8ff}.v450-item small{display:block;color:#c5dbe5}
+.v450-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}.v450-metric{padding:13px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0d;min-width:0}.v450-metric small{display:block;color:#c7dce5;font-size:11px}.v450-metric strong{display:block;margin:6px 0;font-size:22px;overflow-wrap:anywhere}
+.v450-table-wrap{overflow:auto}.v450-table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}.v450-table th,.v450-table td{padding:9px 8px;text-align:right;border-bottom:1px solid #ffffff20}.v450-table th{color:#9fe9ca}
+.v450-form{display:grid;gap:9px}.v450-form textarea{resize:vertical;min-width:0;width:100%}.v450-form button{width:100%}.v450-secondary{margin-top:9px;background:#ffffff12}
+.v450-good{color:#9ff0c3}.v450-warn{color:#ffd58b}.v450-bad{color:#ffaaaa}
+.mapActions #mapLayersBtn{background:linear-gradient(135deg,#d9e8ff,#9db9e8);color:#15243b;box-shadow:0 7px 22px #7899c540}
+body.v450-light #sky{background:linear-gradient(145deg,#d7eef8,#eaf2f8 55%,#c9e6da)}
+body.v450-light .panel,body.v450-light .v34-toolcard,body.v450-light .v415-card,body.v450-light .v450-card,body.v450-light .v450-hero,body.v450-light .v450-item,body.v450-light .v450-alert{background:rgba(255,255,255,.9);border-color:#c8d8e2;color:#1e3549}
+body.v450-light .sub,body.v450-light .mapHint,body.v450-light .v415-note,body.v450-light .v450-note,body.v450-light .v450-hero p,body.v450-light .v450-item small,body.v450-light .v450-metric small{color:#526779}
+body.v450-light .v450-metric{background:#fff;border-color:#ccdce5}body.v450-light .v450-item b,body.v450-light .v450-alert strong{color:#145a50}
+body.v450-light .v450-controls select,body.v450-light .v450-form select,body.v450-light .v450-form textarea{background:#fff;color:#1d3448;border-color:#a8bdca}
+body.v450-light .v450-table th{color:#176653}body.v450-light .v450-table td,body.v450-light .v450-table th{border-color:#d6e0e6}
+body.v450-light .v450-favorites{background:#ffffffc9;border-color:#cbdce5;color:#1c384d}body.v450-light .v450-favorites>strong{color:#176653}body.v450-light .v450-favorite-chip,body.v450-light .v450-small-action{background:#e8f4f4;color:#20465a;border-color:#b7d0d5}
+@media(max-width:700px){.v450-hero{display:block}.v450-hero .v415-live{display:inline-block;margin-top:12px}.v450-controls select{min-width:100%}.v450-item{display:block}.v450-favorites{align-items:flex-start}.v450-favorite-buttons{width:100%}}
+</style>
+<style>
+.v452-admin-row b{display:block}.v452-admin-row small{display:block;line-height:1.9;color:#ffe7c0}.v452-mountain-hour{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.v452-mountain-hour>div{padding:9px 5px;text-align:center;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1e;font-size:11px}.v452-mountain-hour b{display:block;font-size:14px;margin:4px 0}@media(max-width:600px){.v452-mountain-hour{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <div id="sky" class="cloudy"></div><div id="weatherFx"></div><button type="button" class="v34-gear" id="v34Gear">⚙️</button><aside class="v34-settings" id="v34Settings"><h3>⚙️ تنظیمات صدا</h3><div class="v34-setting"><label for="v34Pop">صدای Pop دکمه‌ها</label><input id="v34Pop" type="checkbox" checked></div><div class="v34-setting"><label for="v34WeatherSound">صدای محیط متناسب با هوا</label><input id="v34WeatherSound" type="checkbox"></div><div class="v34-setting"><label for="v34Volume">بلندی صدا</label><input id="v34Volume" type="range" min="0" max="100" value="28"></div><b id="v34SoundLabel">صدای محیط خاموش</b><p class="v34-note">صداها به‌صورت ملایم در مرورگر ساخته می‌شوند. برای شروع صدا، گزینهٔ محیطی را روشن کن.</p></aside>
 <main class="wrap"><section class="panel">
-<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V3.6</span><small class="v35-copyright">©Shahrokh Weather™ V.3.6</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
+<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V4.52</span><small class="v35-copyright">©Shahrokh Weather™ V.4.52</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
 <div class="searchBox"><input id="citySearch" type="search" list="citySuggestions" autocomplete="off" placeholder="🔎 جست‌وجوی شهر به فارسی، مثل مشهد یا نیشابور" aria-label="جست‌وجوی شهر"><datalist id="citySuggestions"></datalist><div class="searchHelp" id="searchStatus">نام شهر را بنویس و از پیشنهادها انتخاب کن.</div></div>
 <div class="controls">
 <select id="city" aria-label="انتخاب شهر"></select>
 <input id="dateTime" type="datetime-local" aria-label="انتخاب تاریخ و ساعت">
 <button id="go">نمایش آب‌وهوا</button>
 </div>
+<div class="v450-favorites"><strong>⭐ شهرهای منتخب</strong><div id="v450FavoriteButtons" class="v450-favorite-buttons"></div><button id="v450AddFavorite" type="button" class="v450-small-action">افزودن شهر کنونی ★</button><button id="v450Refresh" type="button" class="v450-small-action">↻ تازه‌سازی</button><button id="v450Theme" type="button" class="v450-small-action" aria-pressed="false">🌗 تم روشن</button></div>
 <section class="mapPanel panel">
  <div class="mapHead"><h2>نقشه زنده آب‌وهوای ایران</h2><span class="sub" id="mapStatus">وضعیت آب‌وهوای مراکز استان‌ها</span></div>
  <div class="mapActions">
   <button id="locateBtn" type="button">📍 موقعیت مکانی من</button>
   <button id="resetMapBtn" class="secondary" type="button">نمایش سراسر ایران</button>
+  <button id="mapLayersBtn" class="secondary" type="button" aria-expanded="false">🗂️ لایه‌ها</button>
   <button id="soundToggle" class="secondary" type="button" aria-pressed="true">🔊 صدای دکمه: روشن</button>
  </div>
- <div class="mapFrame"><div id="weatherMap" aria-label="نقشه تعاملی آب‌وهوای ایران"></div></div>
+ <div class="mapFrame"><div id="weatherMap" aria-label="نقشه تعاملی آب‌وهوای ایران"></div></div><p class="mapHint" role="status">برای تغییر نقشهٔ خیابانی و تصویر ماهواره‌ایِ پایه، دکمهٔ «لایه‌ها» را بزن. لایه‌های هواشناسی در اطلس زیر قرار دارند.</p>
  <p class="mapHint">برای دیدن آب‌وهوا در یک محله، روی همان نقطه از نقشه بزن. برای نمای ماهواره‌ای از دکمه لایه‌ها روی نقشه استفاده کن. موقعیت مکانی فقط با فشردن دکمه بالا درخواست می‌شود.</p>
 </section>
 <section class="rainMapPanel" aria-label="اطلس لایه‌های هواشناسی ایران">
 <div class="rainMapHead"><h3>🗺️ اطلس هواشناسی ایران</h3><button type="button" id="rainMapToggle" class="secondary">نمایش لایه روی نقشه</button></div>
-<div class="rainMapControls"><label for="atlasLayerSelect">لایهٔ نقشه:</label><select id="atlasLayerSelect" aria-label="انتخاب لایهٔ نقشه"><option value="rain">🌧️ احتمال بارش</option><option value="temperature">🌡️ دما</option><option value="snow">❄️ بارش برف</option><option value="wind">💨 سرعت باد</option><option value="accumulation">🌧️ تجمع بارش ۶ ساعته</option></select><label for="rainHourSlider" id="rainHourLabel">زمان پیش‌بینی: اکنون</label><input id="rainHourSlider" type="range" min="0" max="48" step="1" value="0" disabled><span class="v2Pill" id="rainMapSummary">در انتظار داده…</span></div>
+<div class="rainMapControls"><label for="atlasLayerSelect">لایهٔ نقشه:</label><select id="atlasLayerSelect" aria-label="انتخاب لایهٔ نقشه"><option value="rain">🌧️ احتمال بارش</option><option value="temperature">🌡️ دما</option><option value="snow">❄️ بارش برف</option><option value="wind">💨 سرعت باد</option><option value="accumulation">🌧️ تجمع بارش ۶ ساعته</option><option value="humidity">💧 رطوبت نسبی</option><option value="visibility">👁️ دید افقی</option><option value="gust">🌬️ تندباد</option></select><label for="rainHourSlider" id="rainHourLabel">زمان پیش‌بینی مدل: اکنون</label><input id="rainHourSlider" type="range" min="0" max="48" step="1" value="0" disabled><span class="v2Pill" id="rainMapSummary">در انتظار داده…</span></div>
 <div class="rainLegend" id="atlasLegend"><span>احتمال بارش:</span><i style="background:#d8f3ff"></i>۰–۲۰٪ <i style="background:#75d6a5"></i>۲۰–۴۰٪ <i style="background:#f2df62"></i>۴۰–۶۰٪ <i style="background:#f49a45"></i>۶۰–۸۰٪ <i style="background:#e74d55"></i>۸۰–۱۰۰٪</div>
 <p class="rainMapNote" id="atlasNote">این لایه پیش‌بینی مدل هواشناسی را در ۳۱ مرکز استان و پیرامون آن‌ها نمایش می‌دهد؛ تصویر راداری یا اندازه‌گیری مستقیم نیست.</p></section>
 <section class="now">
@@ -242,7 +335,8 @@ function initMap(){
  map=L.map('weatherMap',{scrollWheelZoom:true}).setView([32.4,53.7],5);
  streetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
  satelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
- streetLayer.addTo(map);L.control.layers({'نقشه خیابانی':streetLayer,'ماهواره‌ای':satelliteLayer},null,{position:'topright'}).addTo(map);
+ streetLayer.addTo(map);
+ L.control.layers({'نقشهٔ خیابانی':streetLayer,'نمای ماهواره‌ای Esri':satelliteLayer},null,{position:'topright',collapsed:true}).addTo(map);
  map.on('click',e=>chooseMapPoint(e.latlng));
  setTimeout(()=>map.invalidateSize(),250);
 }
@@ -275,7 +369,7 @@ async function chooseMapPoint(point){
 async function loadCityWeatherOnMap(){
  try{
   const lat=cities.map(c=>c[2]).join(','),lon=cities.map(c=>c[3]).join(',');
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,cloud_cover,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_direction_10m,weather_code,surface_pressure,uv_index&forecast_days=3&timezone=auto`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,cloud_cover,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,visibility,weather_code,surface_pressure,uv_index&forecast_days=3&timezone=auto`;
   const r=await fetch(u);if(!r.ok)throw Error('map weather');const data=await r.json();const rows=Array.isArray(data)?data:[data];
   iranPulseRows=rows.map((d,i)=>({city:cities[i][1],...(d.current||{})})).filter(x=>Number.isFinite(Number(x.temperature_2m)));mapHourlyRows=rows.map(d=>d.hourly||{});rainForecastRows=rows.map((d,i)=>({city:cities[i][1],lat:cities[i][2],lon:cities[i][3],hourly:d.hourly||{}}));$("rainHourSlider").disabled=false;renderRainMap();renderIranPulse();renderIranTimeline();
   rows.forEach((d,i)=>{const c=cities[i],cur=d.current;if(!cur)return;const h0=d.hourly||{},t0=Number(h0.temperature_2m?.[0]??cur.temperature_2m),p0=Number(h0.precipitation_probability?.[0]??0),w0=h0.weather_code?.[0]??cur.weather_code;const m=L.marker([c[2],c[3]],{icon:forecastMarkerIcon(t0,p0,w0)}).addTo(map);m.bindPopup(`<b>${c[1]}</b><br>${icon[cur.weather_code]||'🌡️'} ${weatherText[cur.weather_code]||'وضعیت نامشخص'}<br>دما: ${Math.round(cur.temperature_2m)}°C<br>رطوبت: ${Math.round(cur.relative_humidity_2m??0)}٪<br>بارش: ${cur.precipitation??0} mm<br><small>برای انتخاب این شهر بزن</small>`);m.on('click',()=>{selectedPoint=null;citySel.value=i;load()});cityMarkers.push(m);mapWeatherMarkers.push(m)});
@@ -380,7 +474,10 @@ const atlasLayerConfig={
  temperature:{label:"دما",unit:"°C",min:-20,max:45,colors:{0:"#4935a8",0.2:"#347fc2",0.4:"#65c9c2",0.6:"#f0dc69",0.8:"#f28b45",1:"#c9363e"},note:"دمای پیش‌بینی‌شدهٔ هوا بر حسب درجهٔ سلسیوس."},
  snow:{label:"بارش برف",unit:"cm",min:0,max:5,colors:{0.05:"#e9f7ff",0.25:"#a8dcf5",0.5:"#679bdc",0.75:"#7867b8",1:"#f1f3ff"},note:"مقدار برف تازهٔ پیش‌بینی‌شده در هر ساعت، بر حسب سانتی‌متر."},
  wind:{label:"سرعت باد",unit:"km/h",min:0,max:100,colors:{0.05:"#d8f3ff",0.25:"#71d5c2",0.5:"#f1df69",0.75:"#f39a45",1:"#d94343"},note:"سرعت باد پیش‌بینی‌شده بر حسب کیلومتر بر ساعت."},
- accumulation:{label:"تجمع بارش ۶ ساعته",unit:"mm",min:0,max:30,colors:{0.05:"#e2f5ff",0.25:"#76d5ae",0.5:"#f1df69",0.75:"#f28d45",1:"#d94343"},note:"مجموع بارش مایع پیش‌بینی‌شده در ۶ ساعت منتهی به زمان انتخاب‌شده."}
+ accumulation:{label:"تجمع بارش ۶ ساعته",unit:"mm",min:0,max:30,colors:{0.05:"#e2f5ff",0.25:"#76d5ae",0.5:"#f1df69",0.75:"#f28d45",1:"#d94343"},note:"مجموع بارش مایع پیش‌بینی‌شده در ۶ ساعت منتهی به زمان انتخاب‌شده."},
+ humidity:{label:"رطوبت نسبی",unit:"٪",min:0,max:100,colors:{0.05:"#f4e3a8",0.25:"#e9c66c",0.5:"#75cfaf",0.75:"#42a7cf",1:"#3257a8"},note:"رطوبت نسبی پیش‌بینی‌شده در لایهٔ نزدیک سطح."},
+ visibility:{label:"دید افقی",unit:"km",min:0,max:30,colors:{0.05:"#efb7a5",0.25:"#e7c86a",0.5:"#75cfae",0.75:"#49a7cf",1:"#3762a8"},note:"دید افقی برآوردشده توسط مدل؛ مقدار ایستگاه دیدبانی نیست."},
+ gust:{label:"تندباد",unit:"km/h",min:0,max:100,colors:{0.05:"#d8f3ff",0.25:"#71d5c2",0.5:"#f1df69",0.75:"#f39a45",1:"#d94343"},note:"بیشینهٔ تندباد مدل در هر ساعت."}
 };
 function atlasValue(row,mode,h){
  const a=row.hourly||{};
@@ -389,6 +486,9 @@ function atlasValue(row,mode,h){
  if(mode==="snow")return Number(a.snowfall?.[h]??0);
  if(mode==="wind")return Number(a.wind_speed_10m?.[h]??NaN);
  if(mode==="accumulation"){let total=0;for(let j=Math.max(0,h-5);j<=h;j++)total+=Number(a.precipitation?.[j]??0);return total;}
+ if(mode==="humidity")return Number(a.relative_humidity_2m?.[h]??NaN);
+ if(mode==="visibility")return Number(a.visibility?.[h]??NaN)/1000;
+ if(mode==="gust")return Number(a.wind_gusts_10m?.[h]??NaN);
  return NaN;
 }
 function atlasIntensity(value,mode){const c=atlasLayerConfig[mode];return c&&Number.isFinite(value)?Math.max(.035,Math.min(1,(value-c.min)/(c.max-c.min))):0}
@@ -488,13 +588,13 @@ $('go').addEventListener('click',load);citySel.addEventListener('change',()=>{if
 function setupV33Tabs(){
  const host=document.querySelector('main.wrap > section.panel'),header=host.querySelector('header');
  const nav=document.createElement('nav');nav.className='v33-nav';nav.setAttribute('aria-label','بخش‌های سایت');
- const keys=['home','map','weather','charts','tools','plus','radar','micro'];
+ const keys=['home','map','weather','charts','tools','plus','radar','micro','data','v415','iran','lifestyle','compare'];
  const panes=keys.map((key,i)=>{const p=document.createElement('section');p.className='v33-pane'+(i===0?' active':'');p.id='v33-pane-'+key;return p});
- const labels=['۱ · نقشه ایران','۲ · وضعیت هوا','۳ · نمودارها','۴ · ابزارها','۵ · امکانات تازه','۶ · رادار زنده','۷ · ریزاقلیم'];
+ const labels=['۱ · نقشه ایران','۲ · وضعیت هوا','۳ · نمودارها','۴ · ابزارها','۵ · امکانات تازه','۶ · رادار زنده','۷ · ریزاقلیم','۸ · مرکز داده','۹ · جزئیات جوّی','۱۰ · مخاطرات ایران','۱۱ · سبک زندگی و کشاورزی','۱۲ · مقایسهٔ شهرها'];
  const root=document.createElement('div');root.id='v33-tabs-root';
  labels.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.className='v33-tab';b.textContent=label;b.setAttribute('aria-controls','v33-pane-'+keys[i+1]);b.setAttribute('aria-selected','false');b.addEventListener('click',()=>activateV33Tab(keys[i+1]));nav.append(b)});
  const indicator=document.createElement('span');indicator.className='v33-indicator';nav.append(indicator);
- root.append(nav,...panes);panes[0].innerHTML='<section class="v35-home"><div class="v35-hero"><div class="v35-hero-copy"><span class="v35-kicker">مرکز هوشمند آب‌وهوای ایران</span><h2>آسمان ایران را<br>هوشمندتر بشناس</h2><p>وضعیت هوا، نقشه‌ها و پیش‌بینی شهرهای ایران را در یک جای زیبا و یکپارچه دنبال کن.</p><div class="v35-hero-tags"><span>🌦️ داده‌های تازه</span><span>🗺️ نقشهٔ ایران</span><span>📈 پیش‌بینی ۱۰ روزه</span></div></div><img src="https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1200&q=85" alt="ابرهای روشن در آسمان" loading="lazy"></div><div class="v35-intro"><h2>به Shahrokh Weather خوش آمدی</h2><p>این پروژه برای دیدن و مقایسهٔ شرایط جوی شهرهای ایران ساخته شده است؛ از دمای همین لحظه تا روند روزهای آینده. شهر را انتخاب کن و از نقشه و ابزارهای تعاملی برای بررسی جزئیات کمک بگیر.</p></div><div class="v35-photo-grid"><article><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" alt="چشم‌انداز طبیعت و آسمان" loading="lazy"><h3>پوشش شهرهای ایران</h3><p>شرایط جوی شهرها را کنار هم ببین و تغییرات منطقه‌ای را دنبال کن.</p></article><article><img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=80" alt="کوهستان و دریاچه زیر آسمان" loading="lazy"><h3>پیش‌بینی و نمودار</h3><p>روند دما، رطوبت، باد و احتمال بارش را در بازه‌های گوناگون بررسی کن.</p></article><article><div class="v35-visual-map">🇮🇷<span>نقشهٔ هوشمند ایران</span><small>شهرها · لایه‌ها · بارش</small></div><h3>ابزارهای تعاملی</h3><p>از مقایسهٔ شهرها تا هشدارهای محلی و ریزاقلیم، همه در بخش‌های سایت.</p></article></div><div class="v35-how"><h2>چطور از سایت استفاده کنی؟</h2><p>ابتدا شهر دلخواهت را از فهرست شهرها برگزین یا روی نقشه انتخاب کن. سپس یکی از بخش‌های زیر را باز کن. داده‌ها از سرویس‌های هواشناسی بیرونی دریافت می‌شوند و ممکن است بسته به دسترسی شبکه یا پوشش منطقه‌ای، گاهی با تأخیر همراه باشند.</p><h3>بخش‌های سایت</h3><p>برای ورود به هر بخش، یکی از گزینه‌های شماره‌دار زیر را بزن:</p></div></section>';panes[6].innerHTML='<section class="v34-toolcard"><h2>🌧️ نقشهٔ بارش ایران و پیرامون</h2><p>نمای راداری در صورت وجود پوشش، همراه با پیش‌بینی بارش برای نواحی مختلف. اگر در یک ساعت بارشی پیش‌بینی نشده باشد، نقشه ممکن است بدون لکهٔ رنگی بماند.</p><div class="v34-radar" id="v34RadarMap"></div><div class="v35-rain-legend"><strong>راهنمای شدت بارش (میلی‌متر در ساعت)</strong><span><i style="background:#b9f4ff"></i> بسیار کم · ۰٫۱ تا ۰٫۵</span><span><i style="background:#42d7a0"></i> کم · ۰٫۵ تا ۲</span><span><i style="background:#f1df58"></i> متوسط · ۲ تا ۵</span><span><i style="background:#f49a45"></i> زیاد · ۵ تا ۱۰</span><span><i style="background:#e74d55"></i> بسیار زیاد · بیش از ۱۰</span></div><div class="v35-rain-controls"><label for="v35RainHour">زمان پیش‌بینی</label><input id="v35RainHour" type="range" min="0" max="47" value="0"><span id="v35RainTime">اکنون</span></div><div class="v35-rain-actions"><button class="v34-action" id="v34RadarRefresh" type="button">↻ تازه‌سازی نقشه</button><button class="v34-action" id="v35RainFit" type="button">نمایش ایران و اطراف</button></div><span id="v34RadarStatus" class="v2Status">در حال دریافت دادهٔ بارش…</span></section>';panes[7].innerHTML='<section class="v34-toolcard"><h2>📍 ریزاقلیم اطراف نقطهٔ انتخاب‌شده</h2><p>پنج نقطه پیرامون شهر با داده‌های مدل هواشناسی بررسی می‌شوند؛ این‌ها اندازه‌گیری مستقیم ایستگاه نیستند.</p><button class="v34-action" id="v34MicroRefresh" type="button">بررسی پنج نقطه</button><div id="v34MicroStatus" class="v2Status">ابتدا شهری را بارگذاری کن.</div><div id="v34MicroResult"></div><hr><h3>⛈️ بررسی ۴۸ ساعت آینده</h3><div id="v34Next48" class="v2Status">پس از دریافت داده نمایش داده می‌شود.</div></section>';panes.slice(1).forEach(p=>{const back=document.createElement('button');back.type='button';back.className='v35-back';back.textContent='← بازگشت به خانه';back.addEventListener('click',()=>activateV33Tab('home'));p.append(back)});header.after(root);
+ root.append(nav,...panes);panes[0].innerHTML='<section class="v35-home"><div class="v35-hero"><div class="v35-hero-copy"><span class="v35-kicker">مرکز هوشمند آب‌وهوای ایران</span><h2>آسمان ایران را<br>هوشمندتر بشناس</h2><p>وضعیت هوا، نقشه‌ها و پیش‌بینی شهرهای ایران را در یک جای زیبا و یکپارچه دنبال کن.</p><div class="v35-hero-tags"><span>🌦️ داده‌های تازه</span><span>🗺️ نقشهٔ ایران</span><span>📈 پیش‌بینی ۱۰ روزه</span></div></div><img src="https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1200&q=85" alt="ابرهای روشن در آسمان" loading="lazy"></div><div class="v35-intro"><h2>به Shahrokh Weather خوش آمدی</h2><p>این پروژه برای دیدن و مقایسهٔ شرایط جوی شهرهای ایران ساخته شده است؛ از دمای همین لحظه تا روند روزهای آینده. شهر را انتخاب کن و از نقشه و ابزارهای تعاملی برای بررسی جزئیات کمک بگیر.</p></div><div class="v35-photo-grid"><article><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" alt="چشم‌انداز طبیعت و آسمان" loading="lazy"><h3>پوشش شهرهای ایران</h3><p>شرایط جوی شهرها را کنار هم ببین و تغییرات منطقه‌ای را دنبال کن.</p></article><article><img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=80" alt="کوهستان و دریاچه زیر آسمان" loading="lazy"><h3>پیش‌بینی و نمودار</h3><p>روند دما، رطوبت، باد و احتمال بارش را در بازه‌های گوناگون بررسی کن.</p></article><article><div class="v35-visual-map">🇮🇷<span>نقشهٔ هوشمند ایران</span><small>شهرها · لایه‌ها · بارش</small></div><h3>ابزارهای تعاملی</h3><p>از مقایسهٔ شهرها تا هشدارهای محلی و ریزاقلیم، همه در بخش‌های سایت.</p></article></div><div class="v35-how"><h2>چطور از سایت استفاده کنی؟</h2><p>ابتدا شهر دلخواهت را از فهرست شهرها برگزین یا روی نقشه انتخاب کن. سپس یکی از بخش‌های زیر را باز کن. داده‌ها از سرویس‌های هواشناسی بیرونی دریافت می‌شوند و ممکن است بسته به دسترسی شبکه یا پوشش منطقه‌ای، گاهی با تأخیر همراه باشند.</p><h3>بخش‌های سایت</h3><p>برای ورود به هر بخش، یکی از گزینه‌های شماره‌دار زیر را بزن:</p></div></section>';panes[6].innerHTML='<section class="v34-toolcard"><h2>🌧️ نقشهٔ بارش ایران و پیرامون</h2><p>فریم‌های گذشتهٔ راداری در صورت وجود پوشش، همراه با پیش‌بینی بارش جداگانه از مدل Open-Meteo. اگر در یک ساعت بارشی پیش‌بینی نشده باشد، نقشه ممکن است بدون لکهٔ رنگی بماند.</p><div class="v34-radar" id="v34RadarMap"></div><div class="v35-rain-actions"><button class="v34-action" id="v450RadarLayersButton" type="button" aria-expanded="false">🗂️ لایه‌های نقشه</button><span class="v2Status">نقشهٔ خیابانی، تصویر Esri و فریم راداری گذشته از کنترل لایه‌ها.</span></div><div class="v35-rain-legend"><strong>راهنمای شدت بارش (میلی‌متر در ساعت)</strong><span><i style="background:#b9f4ff"></i> بسیار کم · ۰٫۱ تا ۰٫۵</span><span><i style="background:#42d7a0"></i> کم · ۰٫۵ تا ۲</span><span><i style="background:#f1df58"></i> متوسط · ۲ تا ۵</span><span><i style="background:#f49a45"></i> زیاد · ۵ تا ۱۰</span><span><i style="background:#e74d55"></i> بسیار زیاد · بیش از ۱۰</span></div><div class="v35-rain-controls"><label for="v35RainHour">زمان پیش‌بینی</label><input id="v35RainHour" type="range" min="0" max="47" value="0"><span id="v35RainTime">اکنون</span></div><div class="v35-rain-actions"><button class="v34-action" id="v34RadarRefresh" type="button">↻ تازه‌سازی نقشه</button><button class="v34-action" id="v35RainFit" type="button">نمایش ایران و اطراف</button></div><span id="v34RadarStatus" class="v2Status">در حال دریافت فریم‌های گذشتهٔ رادار…</span></section><section class="v37-rain-card" id="v37RainTimeline"><div class="v37-rain-head"><div><h2>🌧️ پیش‌بینی بارش در ۴۸ ساعت آینده</h2><p>نمودار کوتاه‌مدت · انتخاب هر بازه با لمس میله‌ها</p></div><div class="v37-rain-selected" id="v37RainSelected">زمان انتخابی<strong>—</strong></div></div><div class="v37-rain-layout"><div class="v37-rain-ylabels"><span>شدید · Heavy</span><span>متوسط · Moderate</span><span>کم · Light</span></div><div class="v37-rain-scroll" id="v37RainScroll"><div class="v37-rain-chart" id="v37RainChart"><div class="v37-rain-plot" id="v37RainPlot"><div class="v37-rain-gridline"></div><div class="v37-rain-gridline"></div><div class="v37-rain-gridline"></div><div class="v37-rain-gridline"></div><div class="v37-rain-marker" id="v37RainMarker"><span class="v37-rain-pill" id="v37RainPill">—</span></div><div class="v37-rain-bars" id="v37RainBars"></div></div><div class="v37-rain-xaxis" id="v37RainXAxis"></div></div></div></div><div class="v37-rain-legend"><span><i style="background:#9bdcff"></i> بارش کم</span><span><i style="background:#2479d0"></i> بارش متوسط</span><span><i style="background:#2362df"></i> بارش شدید</span></div><div class="v37-rain-foot" id="v37RainFoot">برای نمایش نمودار، ابتدا شهر را بارگذاری کن.</div></section>';panes[7].innerHTML='<section class="v34-toolcard"><h2>📍 ریزاقلیم اطراف نقطهٔ انتخاب‌شده</h2><p>پنج نقطه پیرامون شهر با داده‌های مدل هواشناسی بررسی می‌شوند؛ این‌ها اندازه‌گیری مستقیم ایستگاه نیستند.</p><button class="v34-action" id="v34MicroRefresh" type="button">بررسی پنج نقطه</button><div id="v34MicroStatus" class="v2Status">ابتدا شهری را بارگذاری کن.</div><div id="v34MicroResult"></div><hr><h3>⛈️ بررسی ۴۸ ساعت آینده</h3><div id="v34Next48" class="v2Status">پس از دریافت داده نمایش داده می‌شود.</div></section>';panes[8].innerHTML="<section class=\"v401-data-shell\">\n<div class=\"v401-data-hero\"><div><span class=\"v401-kicker\">DATA ENGINE · V4.50 · FREE SOURCES</span><h2>مرکز دادهٔ رایگان هواشناسی</h2><p>منابعی که بدون کلید اختصاصی و بدون فعال‌کردن Billing قابل استفاده‌اند. وضعیت هر سرویس را زنده بررسی کن؛ پیش‌بینی مدل، تصویر ماهواره‌ای، رادار و بازتحلیل تاریخی با هم اشتباه گرفته نمی‌شوند.</p></div><div class=\"v401-live-pill\"><i></i> منابع آزاد · بدون Billing</div></div>\n<div class=\"v401-data-actions\"><button type=\"button\" id=\"v403CheckFree\">🔍 آزمایش همهٔ منابع رایگان</button><span id=\"v403LastCheck\">هنوز آزمایشی انجام نشده</span></div>\n<div class=\"v401-source-grid\">\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🌦️ پیش‌بینی اصلی</b><span class=\"v401-state\" id=\"v403ForecastState\">آمادهٔ بررسی</span></div><strong>Open-Meteo Forecast</strong><p>وضعیت کنونی و پیش‌بینی ساعتی و روزانه؛ بدون کلید API برای استفادهٔ غیرتجاری.</p><small id=\"v403ForecastMeta\">آمادهٔ آزمایش اتصال مستقیم از مرورگر.</small><a href=\"https://open-meteo.com/en/docs\" target=\"_blank\" rel=\"noopener\">مستندات رسمی ↗</a></article>\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🌫️ کیفیت هوا</b><span class=\"v401-state\" id=\"v403AirState\">آمادهٔ بررسی</span></div><strong>Open-Meteo Air Quality</strong><p>شاخص کیفیت هوا و آلاینده‌ها؛ پوشش و زمان داده به منطقه وابسته است.</p><small id=\"v403AirMeta\">آمادهٔ آزمایش اتصال مستقیم از مرورگر.</small><a href=\"https://open-meteo.com/en/docs/air-quality-api\" target=\"_blank\" rel=\"noopener\">مستندات رسمی ↗</a></article>\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🧮 پیش‌بینی چندعضوی</b><span class=\"v401-state\" id=\"v403EnsembleState\">آمادهٔ بررسی</span></div><strong>Open-Meteo Ensemble</strong><p>مدل جهانی DWD ICON EPS با ۴۰ عضو برای سنجش گسترهٔ سناریوها و عدم‌قطعیت؛ جایگزین رایگانِ پیش‌بینی AI اختصاصی نیست و نباید AI نامیده شود.</p><small id=\"v403EnsembleMeta\">آمادهٔ آزمایش پاسخ واقعی مدل چندعضوی.</small><a href=\"https://open-meteo.com/en/docs/ensemble-api\" target=\"_blank\" rel=\"noopener\">مستندات رسمی ↗</a></article>\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🌧️ رادار بارش</b><span class=\"v401-state\" id=\"v403RadarState\">آمادهٔ بررسی</span></div><strong>RainViewer · گذشته</strong><p>فریم‌های راداری گذشته در صورت وجود پوشش. سرویس رایگان دیگر nowcast آینده ارائه نمی‌کند؛ پوشش ایران ممکن است ناقص باشد.</p><small id=\"v403RadarMeta\">آمادهٔ بررسی فرادادهٔ فریم‌های گذشته.</small><a href=\"https://www.rainviewer.com/api/transition-faq.html\" target=\"_blank\" rel=\"noopener\">وضعیت و تغییرات API ↗</a></article>\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🗺️ تصویر ماهواره‌ایِ پایه</b><span class=\"v401-state\" id=\"v450EsriState\">لایهٔ نقشه</span></div><strong>Esri World Imagery</strong><p>تصویر زمینهٔ ماهواره‌ای برای ناوبری نقشه؛ لایهٔ هواشناسی، رادار بارش یا تصویر جویِ زنده نیست.</p><small id=\"v450EsriMeta\">آزمایش کاشی نقشه در مرورگر نسخهٔ ۴.۵۰.</small><a href=\"https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9\" target=\"_blank\" rel=\"noopener\">مشخصات لایهٔ Esri ↗</a></article>\n<article class=\"v401-source-card\"><div class=\"v401-source-top\"><b>🗂️ آرشیو و بازتحلیل</b><span class=\"v401-state\" id=\"v403ArchiveState\">آمادهٔ بررسی</span></div><strong>Open-Meteo Historical</strong><p>دادهٔ تاریخی ERA5/ERA5-Land و بازتحلیل برای بررسی گذشته؛ جایگزین رایگان آرشیوی است، نه مشاهدهٔ مستقیم ایستگاه زمینی.</p><small id=\"v403ArchiveMeta\">آمادهٔ آزمایش درخواست تاریخی.</small><a href=\"https://open-meteo.com/en/docs/historical-weather-api\" target=\"_blank\" rel=\"noopener\">مستندات رسمی ↗</a></article>\n</div>\n<section class=\"v401-integrity\"><h3>🧭 مرزبندی دقیق داده‌ها</h3><div class=\"v401-integrity-grid\">\n<div><b>پیش‌بینی و Ensemble</b><span>خروجی مدل برای آینده؛ چندعضوی بودن یعنی نمایش عدم‌قطعیت، نه هوش مصنوعی اختصاصی.</span></div>\n<div><b>تصویر ماهواره‌ایِ پایه</b><span>فقط برای زمینهٔ نقشه است؛ وضعیت هوا، رادار بارش یا مشاهدهٔ ایستگاهی را نشان نمی‌دهد.</span></div>\n<div><b>رادار RainViewer</b><span>فریم‌های گذشته در محدودهٔ پوشش؛ در نسخهٔ رایگان، پیش‌بینی آیندهٔ راداری نمایش داده نمی‌شود.</span></div>\n<div><b>بازتحلیل تاریخی</b><span>ترکیب مشاهده‌ها و مدل‌ها برای بازسازی گذشته؛ اندازه‌گیری مستقیم ایستگاه نیست.</span></div>\n</div><p>WeatherNext 3، PARDIG-NRT و SatWeave از مسیر فعال این نسخه کنار گذاشته شده‌اند؛ هیچ اشتراک پولی، کلید جعلی، دادهٔ ساختگی یا اتصال تأییدنشده‌ای استفاده نمی‌شود. خوراک مستقیم ایستگاه‌های زمینی نیز تا وقتی مسیر قابل‌دسترسی و مجاز از مرورگر وجود نداشته باشد، نمایش داده نمی‌شود.</p></section>\n<div class=\"v402-footnote\">منابع دادهٔ این نسخه: Open-Meteo برای پیش‌بینی و کیفیت هوا، RainViewer برای فریم‌های راداری گذشته و Esri برای نقشهٔ پایه. این منابع کارکردهای متفاوتی دارند.</div>\n</section>";panes.slice(1).forEach(p=>{const back=document.createElement('button');back.type='button';back.className='v35-back';back.textContent='← بازگشت به خانه';back.addEventListener('click',()=>activateV33Tab('home'));p.append(back)});header.after(root);
  const move=(selector,pane)=>{const node=host.querySelector(selector);if(node)panes[pane].append(node)};
  move('.mapPanel',1);move('.rainMapPanel',1);
  const timeline=document.getElementById('iranTimeSlider')?.closest('.v2Section');if(timeline)panes[1].append(timeline);
@@ -509,13 +609,42 @@ function setupV33Tabs(){
  panes[5].append(feature);
 
  const help=document.createElement('p');help.className='v33-nav-help';help.textContent='برای دیدن هر بخش، زبانهٔ مربوط را انتخاب کن. اطلاعات نقشه و پیش‌بینی از سرویس هواشناسی دریافت می‌شود.';panes[0].insertBefore(help,panes[0].querySelector('.v33-nav'));
- activateV33Tab('home');
-}
-function activateV33Tab(key){
- document.querySelectorAll('.v33-pane').forEach(p=>p.classList.toggle('active',p.id==='v33-pane-'+key));
- document.querySelectorAll('.v33-tab').forEach(b=>b.setAttribute('aria-selected',String(b.getAttribute('aria-controls')==='v33-pane-'+key)));
- const nav=document.querySelector('.v33-nav'),active=nav?.querySelector('.v33-tab[aria-selected="true"]'),indicator=nav?.querySelector('.v33-indicator');
- if(active&&indicator){indicator.style.width=active.offsetWidth+'px';indicator.style.transform='translateX('+active.offsetLeft+'px)';}
+ panes[9].innerHTML=`<section class="v415-shell" id="v415-panel">
+ <div class="v415-hero"><div><span class="v415-kicker">SHAHROKH WEATHER · ADVANCED WEATHER · V4.50</span><h2>مرکز جزئیات جوّی و خدمات ایران</h2><p>رطوبت، نقطهٔ شبنم، فشار، دید، UV، خورشید و ماه؛ در کنار کیفیت هوا، باد، دریا و ابزار مقایسهٔ شهرها. داده‌ها از APIهای عمومی دریافت می‌شوند و زمان به‌روزرسانی کنار نتیجه می‌آید.</p></div><div class="v415-live"><i></i> دادهٔ مستقیم از سرویس‌های آزاد</div></div>
+ <div class="v415-toolbar"><button id="v415Refresh" type="button">↻ دریافت داده برای شهر انتخاب‌شده</button><span id="v415Status" role="status">برای دریافت جزئیات، دکمهٔ دریافت را بزن.</span></div>
+ <div class="v415-grid" id="v415Metrics">
+  <article><small>💧 رطوبت نسبی</small><strong id="v415Humidity">—</strong><span>درصد</span></article>
+  <article><small>🌡️ نقطهٔ شبنم</small><strong id="v415Dew">—</strong><span>°C</span></article>
+  <article><small>🧭 فشار سطح دریا</small><strong id="v415Pressure">—</strong><span>hPa / mbar</span></article>
+  <article><small>👁️ دید افقی</small><strong id="v415Visibility">—</strong><span>کیلومتر · برآورد مدل</span></article>
+  <article><small>☀️ شاخص UV</small><strong id="v415UV">—</strong><span id="v415UVText">—</span></article>
+  <article><small>🌬️ تندباد</small><strong id="v415Gust">—</strong><span>km/h</span></article>
+  <article><small>🌅 طلوع خورشید</small><strong id="v415Sunrise">—</strong><span>زمان محلی</span></article>
+  <article><small>🌇 غروب خورشید</small><strong id="v415Sunset">—</strong><span>زمان محلی</span></article>
+  <article><small>🌞 طول روز</small><strong id="v415Daylight">—</strong><span>ساعت</span></article>
+  <article><small>🌙 فاز ماه</small><strong id="v415Moon">—</strong><span id="v415MoonIllum">—</span></article>
+ </div>
+ <div class="v415-columns">
+  <article class="v415-card"><h3>🌫️ کیفیت هوا و گردوغبار</h3><div class="v415-aqi" id="v415Air">هنوز داده‌ای دریافت نشده است.</div><p class="v415-note">شاخص و غلظت آلاینده‌ها خروجی مدل شبکه‌ای هستند؛ دادهٔ ایستگاه یا تفکیک مناطق شهری محسوب نمی‌شوند. توصیه‌ها عمومی‌اند.</p></article>
+  <article class="v415-card"><h3>🌱 کشاورزی و سطح زمین</h3><div class="v415-facts" id="v415Agri">پس از دریافت داده نمایش داده می‌شود.</div><p class="v415-note">تبخیر و تعرق مرجع و دمای خاک، متغیرهای مدل‌اند و جایگزین اندازه‌گیری مزرعه نیستند.</p></article>
+ </div>
+ <div class="v415-card"><h3>💨 باد در نقاط پیرامونی شهر</h3><p class="v415-note">نمای شبکه‌ای ۳×۳ از مدل پیش‌بینی؛ فلش جهت باد و عدد سرعت را نشان می‌دهد. این نقشهٔ ایستگاهی یا رادار باد نیست.</p><div id="v415WindGrid" class="v415-wind-grid">پس از دریافت داده نمایش داده می‌شود.</div></div>
+ <div class="v415-columns">
+  <article class="v415-card"><h3>🌊 وضعیت دریایی نزدیک ساحل</h3><div id="v415Marine">برای دریافت، یکی از نقاط ساحلی را انتخاب کن.</div><div class="v415-select-row"><select id="v415Coast"><option value="28.98,50.84">بوشهر · خلیج فارس</option><option value="27.19,56.27">بندرعباس · خلیج فارس</option><option value="36.84,54.44">بندرترکمن · دریای خزر</option><option value="25.29,60.64">چابهار · دریای عمان</option></select><button id="v415MarineBtn" type="button">بررسی دریا</button></div><p class="v415-note">ارتفاع موج و دمای سطح دریا از مدل دریایی‌اند. جزرومد در این نسخه ارائه نمی‌شود، چون منبع عمومیِ قابل اتکای سراسری برای آن وصل نشده است.</p></article>
+  <article class="v415-card"><h3>🏔️ کوهستان و برف</h3><div id="v415Mountain">انتخاب شهر یا مختصات کوهستانی در نسخهٔ بعدیِ این بخش قابل توسعه است.</div><p class="v415-note">هشدار بهمن، عمق برف پیست و وضعیت رسمی مسیرها بدون دادهٔ تخصصی/رسمی نمایش داده نمی‌شوند.</p></article>
+ </div>
+ <div class="v415-card"><h3>⚖️ مقایسهٔ دو شهر</h3><div class="v415-select-row"><input id="v415CompareCity" type="search" placeholder="نام شهر دوم، مثلاً رشت"><button id="v415CompareBtn" type="button">مقایسه</button></div><div id="v415Compare" class="v415-compare">ابتدا شهر اصلی را از کنترل بالای سایت انتخاب کن.</div></div>
+ <div class="v415-card"><h3>🧾 منابع داده و محدودیت‌ها</h3><div class="v415-sources">
+ <p>پیش‌بینی و جزئیات جوّی: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo Forecast API</a></p>
+ <p>کیفیت هوا و گردوغبار: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo Air Quality API</a></p>
+ <p>دریا: <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo Marine API</a></p>
+ <p>تاریخچه و اقلیم: <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Historical Weather API</a></p>
+ <p>مدل‌ها می‌توانند با هم اختلاف داشته باشند. این سایت هنوز اتصال تأییدشده به هشدارهای رسمی سازمان هواشناسی، دوربین/حسگر جاده‌ها، ایستگاه‌های کنترل کیفیت هوای شهرها، پیست‌ها و دادهٔ جزرومد ندارد.</p>
+ </div></div>
+</section>`;
+ panes[10].innerHTML = '<section class="v450-shell"><div class="v450-hero"><div><span class="v415-kicker">IRAN WEATHER WATCH · V4.50</span><h2>پایش مخاطرات جوی ایران</h2><p>بارش، باد، دید افقی و برف در نقاط منتخب جاده‌ای و کوهستانی؛ همه از دادهٔ پیش‌بینی مدل، نه سامانهٔ ترافیک یا اندازه‌گیری مستقیم جاده.</p></div><div class="v415-live"><i></i> دادهٔ مدل هواشناسی</div></div><div class="v450-card"><div class="v450-head"><div><h3>🚨 هشدارهای محاسبه‌شده از پیش‌بینی</h3><p class="v450-note">این هشدارها تحلیل خودکار خروجی مدل هستند و اطلاعیهٔ رسمی سازمان هواشناسی نیستند.</p></div><button type="button" id="v450RefreshHazards">↻ تازه‌سازی</button></div><div id="v450HazardsStatus" class="v2Status">در انتظار دریافت داده…</div><div id="v450ModelAlerts" class="v450-alert-grid"></div><p class="v450-note">مرجع اطلاعیه‌ها و اخطاریه‌های رسمی: <a href="https://www.irimo.ir/" target="_blank" rel="noopener">سازمان هواشناسی کشور</a>. این سایت خوراک رسمی هشدارها را جعل یا جایگزین نمی‌کند.</p></div><div class="v415-columns"><article class="v450-card"><div class="v450-head"><div><h3>🛣️ شرایط جوی محورهای منتخب</h3><p class="v450-note">برآورد نقطه‌ای مدل در نزدیکی محور؛ نه وضعیت ترافیک، انسداد یا بازبودن جاده.</p></div><button type="button" id="v450RefreshRoads">بررسی دوباره</button></div><div id="v450Roads" class="v450-list">در حال آماده‌سازی…</div></article><article class="v450-card">  <div class="v450-head"><div><h3>🏔️ پیش‌بینی اختصاصی ارتفاعات و پیست‌ها</h3><p class="v450-note">نقطهٔ کوهستان را انتخاب کن یا مختصات و ارتفاع دلخواه را وارد کن. دما و باد با ارتفاع انتخابی محاسبه می‌شوند؛ داده‌ها پیش‌بینی مدل‌اند.</p></div><button type="button" id="v450RefreshMountains">↻ تازه‌سازی کوهستان</button></div>  <div class="v450-controls" style="margin-bottom:10px">   <select id="v452MountainSelect" aria-label="انتخاب کوه یا پیست">    <option value="35.95,52.11,4200">دماوند · ارتفاع ۴۲۰۰ متر</option>    <option value="36.03,51.43,2650">دیزین · ارتفاع ۲۶۵۰ متر</option>    <option value="35.90,51.40,3900">توچال · ارتفاع ۳۹۰۰ متر</option>    <option value="30.42,51.98,2850">پولادکف · ارتفاع ۲۸۵۰ متر</option>    <option value="36.48,50.96,3200">علم‌کوه · ارتفاع ۳۲۰۰ متر</option>    <option value="36.56,51.76,2500">شهرستانک · ارتفاع ۲۵۰۰ متر</option>    <option value="custom">مختصات دلخواه…</option>   </select>  </div>  <div id="v452MountainCustom" class="v450-controls" hidden style="margin-bottom:10px">   <input id="v452MountainLat" type="number" step="0.0001" min="24" max="40" placeholder="عرض جغرافیایی (مثلاً 35.95)">   <input id="v452MountainLon" type="number" step="0.0001" min="44" max="64" placeholder="طول جغرافیایی (مثلاً 52.11)">   <input id="v452MountainElevation" type="number" min="0" max="6000" step="10" placeholder="ارتفاع از سطح دریا (متر)">  </div>  <div id="v452MountainStatus" class="v2Status">یک ارتفاع را انتخاب کن تا پیش‌بینی اختصاصی دریافت شود.</div>  <div id="v452MountainMetrics" class="v450-metrics"></div>  <div id="v452MountainHours" class="v450-list"></div>  <div class="v450-note">برآورد عمق برف و تراز صفر درجه ممکن است در بعضی نقاط یا مدل‌ها موجود نباشد. این بخش هشدار رسمی بهمن، اندازه‌گیری برف پیست یا تأیید بازبودن مسیر نیست.</div>  <div class="v450-card" style="margin-top:12px"><h3>نقاط کوهستانی منتخب ایران</h3><div id="v450MountainQuickList" class="v450-list">در حال آماده‌سازی…</div></div> </article></div><div class="v450-card"><div class="v450-head"><div><h3>🌊 پیش‌بینی موج و شرایط دریا</h3><p class="v450-note">مقادیر از مدل دریایی‌اند و برای ناوبری یا تصمیم ایمنی شناور مناسب نیستند.</p></div><div class="v450-controls"><select id="v450SeaSelect"><option value="28.98,50.84">بوشهر · خلیج فارس</option><option value="27.19,56.27">بندرعباس · خلیج فارس</option><option value="36.84,54.44">بندرترکمن · دریای خزر</option><option value="25.29,60.64">چابهار · دریای عمان</option><option value="26.55,54.00">کیش · خلیج فارس</option></select><button type="button" id="v450SeaRefresh">بررسی دریا</button></div></div><div id="v450SeaStatus" class="v2Status">برای دریافت پیش‌بینی، نقطهٔ ساحلی را انتخاب کن.</div><div id="v450SeaData" class="v450-metrics"></div></div></section>';
+panes[11].innerHTML = '<section class="v450-shell"><div class="v450-hero"><div><span class="v415-kicker">LIFESTYLE · AGRICULTURE · ENVIRONMENT</span><h2>آب‌وهوا برای زندگی روزمره و کشاورزی</h2><p>شاخص‌ها با دادهٔ مدل برای شهر انتخاب‌شده محاسبه می‌شوند؛ برآوردها جای حسگر محلی یا راهنمای تخصصی را نمی‌گیرند.</p></div><div class="v415-live"><i></i> شهر انتخاب‌شده</div></div><div class="v450-head"><div><h3>🌫️ کیفیت هوا و آلاینده‌ها</h3><p class="v450-note">پیش‌بینی شبکه‌ای؛ نه سنجش‌گر رسمی خیابانی یا تفکیک مناطق شهری.</p></div><span id="v450AirStatus" class="v2Status">در انتظار داده…</span></div><div id="v450AirSummary" class="v450-metrics"></div><div class="v415-columns"><article class="v450-card"><h3>🚗 فعالیت‌ها و شرایط روزمره</h3><div id="v450Lifestyle" class="v450-list">پس از دریافت داده نمایش داده می‌شود.</div></article><article class="v450-card"><h3>🌱 کشاورزی و رطوبت خاک</h3><div id="v450Agri" class="v450-list">پس از دریافت داده نمایش داده می‌شود.</div><p class="v450-note">دمای خاک، رطوبت خاک و ET₀ خروجی مدل‌اند؛ برای برنامه‌ریزی آبیاری باید نوع خاک، محصول و حسگر مزرعه هم در نظر گرفته شود.</p></article></div><div class="v450-card"><h3>🩺 شاخص‌های محیطی و آلرژی</h3><div id="v450Health" class="v450-list">داده‌ها هنوز دریافت نشده‌اند.</div><p class="v450-note">این بخش تشخیص پزشکی یا پیش‌بینی میگرن نیست. گردهٔ گیاهان در API عمومی فقط برای برخی مناطق و فصل‌ها موجود است؛ نبود مقدار به معنی صفر بودن گرده نیست.</p></div><div class="v450-card"><div class="v450-head"><h3>زمان و منبع داده</h3><button type="button" id="v450RefreshCity">↻ تازه‌سازی همهٔ شاخص‌ها</button></div><div id="v450CityStatus" class="v2Status">با انتخاب شهر جدید، داده‌ها دوباره دریافت می‌شوند.</div></div></section>';
+panes[12].innerHTML = "<section class=\"v450-shell\">\n<div class=\"v450-hero\"><div><span class=\"v415-kicker\">CITY COMPARISON · IRAN</span><h2>مقایسهٔ شهرهای ایران</h2><p>مقایسهٔ هم‌زمان سه شهر با داده‌های مدل و رتبه‌بندی مراکز استان‌ها؛ بدون حساب کاربری و بدون ثبت پیام.</p></div><div class=\"v415-live\"><i></i> داده‌های مدل هواشناسی</div></div>\n<div class=\"v450-card\"><div class=\"v450-head\"><div><h3>⚖️ مقایسهٔ سه شهر</h3><p class=\"v450-note\">داده‌ها برای سه مختصات در یک درخواست گرفته می‌شوند.</p></div><button type=\"button\" id=\"v450CompareBtn\">مقایسهٔ تازه</button></div><div class=\"v450-controls\"><select id=\"v450Compare1\"></select><select id=\"v450Compare2\"></select><select id=\"v450Compare3\"></select></div><div id=\"v450CompareOut\" class=\"v450-table-wrap\">در انتظار داده…</div></div>\n<div class=\"v450-card\"><div class=\"v450-head\"><div><h3>🏆 بیشینه‌ها و کمینه‌های مدل در ایران</h3><p class=\"v450-note\">رتبه‌بندی خروجی مدل برای مراکز استان‌ها؛ رکورد رسمی ایستگاه‌های هواشناسی نیست.</p></div><button type=\"button\" id=\"v450NationalRefresh\">↻ تازه‌سازی</button></div><div id=\"v450National\" class=\"v450-list\">در انتظار دریافت دادهٔ مراکز استان…</div></div>\n</section>"; activateV33Tab('home'); } function activateV33Tab(key){  document.querySelectorAll('.v33-pane').forEach(p=>p.classList.toggle('active',p.id==='v33-pane-'+key));  document.querySelectorAll('.v33-tab').forEach(b=>b.setAttribute('aria-selected',String(b.getAttribute('aria-controls')==='v33-pane-'+key)));  const nav=document.querySelector('.v33-nav'),active=nav?.querySelector('.v33-tab[aria-selected="true"]'),indicator=nav?.querySelector('.v33-indicator');  if(active&&indicator){indicator.style.width=active.offsetWidth+'px';indicator.style.transform='translateX('+active.offsetLeft+'px)';}
  if(key==='map'&&map)setTimeout(()=>map.invalidateSize(),120);
  if(key==='charts'&&window.Chart)setTimeout(()=>Object.values(Chart.instances||{}).forEach(c=>c.resize()),100);if(key==='radar'&&window.v34RadarMap)setTimeout(()=>v34RadarMap.invalidateSize(),120);
 }
@@ -558,15 +687,46 @@ const _v33UpdateWeather=updateV2ForWeather;
 updateV2ForWeather=function(data,idx,lat,lon,label){_v33UpdateWeather(data,idx,lat,lon,label);renderV33Features(data,idx,label)};
 
 /* V3.4 radar, microclimate and ambient sound */
-let v34RadarMap=null,v34RadarLayer=null,v34NoiseBuffer=null,v34AmbientSource=null,v34AmbientFilter=null,v34AmbientGain=null,v34AmbientKind='',v34WeatherSound=false;
+let v34RadarMap=null,v34RadarLayer=null,v34RadarStreetLayer=null,v34RadarSatelliteLayer=null,v34RadarLayerControl=null,v34NoiseBuffer=null,v34AmbientSource=null,v34AmbientFilter=null,v34AmbientGain=null,v34AmbientKind='',v34WeatherSound=false;
 let v35RainGridRows=[],v35RainForecastLayer=null,v35RainGridBusy=false;
 const v35RainBounds=[[24,42],[42,66]];
 function v35RainGridCoords(){const pts=[];for(let lat=24;lat<=42;lat+=2.5){for(let lon=42;lon<=66;lon+=3){pts.push([lat,lon])}}return pts}
 function v35RainColor(v){if(v>=10)return '#e74d55';if(v>=5)return '#f49a45';if(v>=2)return '#f1df58';if(v>=.5)return '#42d7a0';if(v>=.1)return '#b9f4ff';return '#d8f3ff'}
 async function v35LoadRainGrid(){if(v35RainGridBusy)return;v35RainGridBusy=true;const st=document.getElementById('v34RadarStatus');try{if(st)st.textContent='دریافت پیش‌بینی بارش برای ایران و پیرامون…';const pts=v35RainGridCoords(),lat=pts.map(p=>p[0]).join(','),lon=pts.map(p=>p[1]).join(','),url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation&forecast_days=3&timezone=Asia%2FTehran',res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('پاسخ دادهٔ بارش ناموفق بود');const data=await res.json();v35RainGridRows=(Array.isArray(data)?data:[data]).map((d,i)=>({lat:pts[i][0],lon:pts[i][1],time:d.hourly?.time||[],rain:d.hourly?.precipitation||[]}));const slider=document.getElementById('v35RainHour');if(slider){slider.max=Math.max(0,Math.min(47,(v35RainGridRows[0]?.time.length||1)-1));slider.value=0}v35RenderRainGrid();if(st)st.textContent='پیش‌بینی بارش برای '+v35RainGridRows.length+' نقطهٔ ایران و پیرامون دریافت شد.'}catch(e){if(st)st.textContent='دریافت نقشهٔ بارش ناموفق بود؛ دوباره تلاش کن.';console.warn(e)}finally{v35RainGridBusy=false}}
 function v35RenderRainGrid(){if(!v34RadarMap||!window.L?.heatLayer||!v35RainGridRows.length)return;const slider=document.getElementById('v35RainHour'),h=Math.max(0,Number(slider?.value)||0),points=[];v35RainGridRows.forEach(p=>{const value=Number(p.rain[h]||0);if(value>=.1)points.push([p.lat,p.lon,Math.min(1,value/12)])});if(v35RainForecastLayer)v34RadarMap.removeLayer(v35RainForecastLayer);v35RainForecastLayer=L.heatLayer(points,{radius:38,blur:28,maxZoom:8,max:1,minOpacity:.3,gradient:{.08:'#b9f4ff',.25:'#42d7a0',.48:'#f1df58',.7:'#f49a45',1:'#e74d55'}}).addTo(v34RadarMap);const time=v35RainGridRows[0]?.time[h];const label=document.getElementById('v35RainTime');if(label)label.textContent=time?new Date(time).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',weekday:'short',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'—';const st=document.getElementById('v34RadarStatus');if(st&&!v35RainGridBusy){const peak=Math.max(0,...points.map(p=>p[2]*12));st.textContent=points.length?'بارش پیش‌بینی‌شده در '+points.length+' نقطه · بیشینهٔ تقریبی '+peak.toFixed(1)+' mm/h':'برای این ساعت بارش قابل‌توجهی در شبکهٔ پیش‌بینی دیده نمی‌شود.'}}
-async function initV34Radar(){const el=document.getElementById('v34RadarMap');if(!el||!window.L)return;if(!v34RadarMap){v34RadarMap=L.map(el).setView([32.4,53.7],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(v34RadarMap);v34RadarMap.fitBounds(v35RainBounds)}await refreshV34Radar();await v35LoadRainGrid();setTimeout(()=>v34RadarMap?.invalidateSize(),150)}
-async function refreshV34Radar(){const st=document.getElementById('v34RadarStatus');try{if(st)st.textContent='در حال بررسی نمای راداری…';const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!r.ok)throw Error('radar unavailable');const j=await r.json(),frames=[...(j.radar?.past||[]),...(j.radar?.nowcast||[])];if(!frames.length)throw Error('radar frames unavailable');const f=frames[frames.length-1],host=j.host||'https://tilecache.rainviewer.com';if(v34RadarLayer)v34RadarMap.removeLayer(v34RadarLayer);v34RadarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'Radar layer',maxNativeZoom:7,maxZoom:12}).addTo(v34RadarMap);if(st)st.textContent='آخرین تصویر راداری: '+new Date(f.time*1000).toLocaleTimeString('fa-IR')+' · '+frames.length+' فریم'}catch(e){if(st)st.textContent='تصویر راداری اکنون در دسترس نیست؛ پیش‌بینی رنگی بارش همچنان قابل‌استفاده است.'}}
+let v37RainTimelineRows=[],v37RainTimelineIndex=0;
+function v37FormatRainNumber(value){return new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(value)}
+function v37RainClass(value){return value>=7.5?'heavy':value>=2.5?'moderate':value>0.05?'light':'none'}
+function v37SelectRainTime(index,scrollIntoView=false){const rows=v37RainTimelineRows;if(!rows.length)return;const i=Math.max(0,Math.min(rows.length-1,Number(index)||0));v37RainTimelineIndex=i;const row=rows[i],marker=document.getElementById('v37RainMarker'),pill=document.getElementById('v37RainPill'),selected=document.getElementById('v37RainSelected'),foot=document.getElementById('v37RainFoot');if(marker)marker.style.left=(i*9+3)+'px';if(pill)pill.textContent=row.clock;if(selected)selected.innerHTML=row.clock+'<strong>'+v37FormatRainNumber(row.rain)+' mm/h</strong>';if(foot)foot.textContent=row.rain>0.05?'در '+row.clock+'، مقدار بارش پیش‌بینی‌شده حدود '+v37FormatRainNumber(row.rain)+' میلی‌متر در ساعت است.':'برای '+row.clock+' بارش قابل‌توجهی در پیش‌بینی این ساعت ثبت نشده است.';const bars=document.getElementById('v37RainBars');if(bars){[...bars.children].forEach((el,n)=>el.classList.toggle('selected',n===i));if(scrollIntoView){const sc=document.getElementById('v37RainScroll'),bar=bars.children[i];if(sc&&bar){const left=bar.offsetLeft,right=left+bar.offsetWidth;if(left<sc.scrollLeft)sc.scrollLeft=left-20;else if(right>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=right-sc.clientWidth+20}}}}
+function renderV37RainTimeline(data,idx){const root=document.getElementById('v37RainTimeline');if(!root)return;const h=data?.hourly,times=h?.time||[],rain=h?.precipitation||[],start=Math.max(0,Number(idx)||0),hours=Math.min(48,times.length-start),rows=[];for(let k=0;k<hours;k++){const base=Date.parse(times[start+k]+'Z'),amount=Math.max(0,Number(rain[start+k])||0);for(let q=0;q<4;q++){const d=new Date(base+q*900000),clock=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');rows.push({clock,rain:amount})}}if(!rows.length){document.getElementById('v37RainFoot').textContent='دادهٔ بارش برای این بازه در دسترس نیست.';return}v37RainTimelineRows=rows;const chart=document.getElementById('v37RainChart'),bars=document.getElementById('v37RainBars'),axis=document.getElementById('v37RainXAxis');chart.style.width=Math.max(640,rows.length*9)+'px';bars.innerHTML=rows.map((r,i)=>{const level=Math.max(2,Math.min(100,r.rain/10*100));return '<div class="v37-rain-bar '+v37RainClass(r.rain)+'" role="button" tabindex="0" aria-label="ساعت '+r.clock+'، بارش '+v37FormatRainNumber(r.rain)+' میلی‌متر در ساعت" data-index="'+i+'" title="'+r.clock+' · '+v37FormatRainNumber(r.rain)+' mm/h"><i style="height:'+level+'%"></i></div>'}).join('');axis.innerHTML=rows.filter((r,i)=>i%4===0).map(r=>'<span>'+r.clock+'</span>').join('');[...bars.children].forEach((bar,i)=>{bar.addEventListener('click',()=>v37SelectRainTime(i));bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();v37SelectRainTime(i)}})});document.getElementById('v37RainFoot').textContent='منبع: پیش‌بینی ساعتی شهر انتخاب‌شده. برای نمایش پیوسته، هر مقدار ساعتی به چهار بازهٔ ۱۵ دقیقه‌ای تکرار شده است؛ بنابراین این چهار ستون، اندازه‌گیری یا پیش‌بینی مستقل ۱۵ دقیقه‌ای نیستند.';v37SelectRainTime(0)}
+async function initV34Radar(){
+ const el=document.getElementById('v34RadarMap');if(!el||!window.L)return;
+ if(!v34RadarMap){
+  v34RadarMap=L.map(el).setView([32.4,53.7],5);
+  v34RadarStreetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+  v34RadarSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+  v34RadarStreetLayer.addTo(v34RadarMap);
+  v34RadarLayerControl=L.control.layers({'نقشهٔ خیابانی':v34RadarStreetLayer,'نمای ماهواره‌ای Esri':v34RadarSatelliteLayer},{},{position:'topright',collapsed:true}).addTo(v34RadarMap);
+  v34RadarMap.fitBounds(v35RainBounds);
+ }
+ await refreshV34Radar();await v35LoadRainGrid();setTimeout(()=>v34RadarMap?.invalidateSize(),150);
+}
+async function refreshV34Radar(){
+ const st=document.getElementById('v34RadarStatus');
+ try{
+  if(st)st.textContent='در حال دریافت فریم‌های گذشتهٔ رادار…';
+  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json(),frames=j.radar?.past||[];
+  if(!frames.length)throw Error('فریم گذشته در دسترس نیست');
+  const f=frames[frames.length-1],host=j.host||'https://tilecache.rainviewer.com';
+  if(v34RadarLayer){v34RadarLayerControl?.removeLayer(v34RadarLayer);v34RadarMap.removeLayer(v34RadarLayer);}
+  v34RadarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · past radar frames',maxNativeZoom:7,maxZoom:12});
+  v34RadarLayerControl?.addOverlay(v34RadarLayer,'🌧️ رادار بارش RainViewer');
+  v34RadarLayer.addTo(v34RadarMap);
+  if(st)st.textContent='آخرین فریم گذشته: '+new Date(f.time*1000).toLocaleTimeString('fa-IR')+' · '+frames.length+' فریم؛ nowcast آینده از این API دریافت نمی‌شود.';
+ }catch(e){if(st)st.textContent='فریم راداری اکنون در دسترس نیست؛ نقشهٔ پیش‌بینی Open-Meteo جداگانه باقی می‌ماند.'}
+}
 async function loadV34Micro(){const status=document.getElementById('v34MicroStatus'),out=document.getElementById('v34MicroResult');if(!lastWeatherPlace){status.textContent='ابتدا یک شهر یا نقطه را بارگذاری کن.';return}status.textContent='در حال دریافت…';try{const p=[[0,0],[.045,0],[-.045,0],[0,.055],[0,-.055]],names=['مرکز','شمال','جنوب','شرق','غرب'],lat=p.map(x=>lastWeatherPlace.lat+x[0]).join(','),lon=p.map(x=>lastWeatherPlace.lon+x[1]).join(','),u='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&forecast_days=1&timezone=auto',r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('API '+r.status);const raw=await r.json(),rows=Array.isArray(raw)?raw:[raw];out.innerHTML='<table class="v34-table"><tr><th>نقطه</th><th>دما</th><th>رطوبت</th><th>باد</th><th>بارش</th></tr>'+rows.map((x,i)=>'<tr><td>'+names[i]+'</td><td>'+Math.round(x.current.temperature_2m)+'°</td><td>'+x.current.relative_humidity_2m+'٪</td><td>'+Math.round(x.current.wind_speed_10m)+' km/h</td><td>'+Number(x.current.precipitation||0).toFixed(1)+' mm</td></tr>').join('')+'</table>';status.textContent='دریافت موفق · برآورد مدل در پنج نقطه با فاصلهٔ تقریبی ۵ کیلومتر.'}catch(e){status.textContent='دریافت ناموفق: '+e.message}}
 function renderV34Next48(data,idx){const el=document.getElementById('v34Next48');if(!el||!data?.hourly)return;const h=data.hourly,end=Math.min(idx+48,h.time.length),rows=[];for(let i=idx;i<end;i++){const p=Number(h.precipitation_probability?.[i]||0),w=Number(h.wind_speed_10m?.[i]||0),c=Number(h.weather_code?.[i]||0);if(p>=50||w>=40||c>=95)rows.push({t:h.time[i],p,w,c})}el.innerHTML=rows.length?rows.slice(0,10).map(x=>'<p>🕒 '+fmtTime(x.t)+' · احتمال بارش '+Math.round(x.p)+'٪ · باد '+Math.round(x.w)+' km/h '+(x.c>=95?'· رعدوبرق':'')+'</p>').join(''):'در ۴۸ ساعت آینده مورد شاخصی بر اساس آستانه‌های این ابزار دیده نشد.'}
 function v34Audio(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();if(!v34NoiseBuffer){v34NoiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate);const d=v34NoiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}
@@ -578,7 +738,356 @@ document.getElementById('soundToggle').addEventListener('click',()=>{document.ge
 document.getElementById('v34WeatherSound').addEventListener('change',e=>{v34WeatherSound=e.target.checked;if(v34WeatherSound){if(lastWeatherData)v34SetSound(lastWeatherData,lastWeatherIndex||0)}else{v34StopSound();document.getElementById('v34SoundLabel').textContent='خاموش'}});
 document.getElementById('v34Volume').addEventListener('input',e=>{if(v34AmbientGain)v34AmbientGain.gain.value=Number(e.target.value)/100*({rain:.19,storm:.14,snow:.07,wind:.09,sun:.018,fog:.04,cloud:.07}[v34AmbientKind]||.07)});
 setupV33Tabs();document.getElementById('v34RadarRefresh').addEventListener('click',async()=>{await refreshV34Radar();await v35LoadRainGrid()});document.getElementById('v35RainHour').addEventListener('input',v35RenderRainGrid);document.getElementById('v35RainFit').addEventListener('click',()=>v34RadarMap?.fitBounds(v35RainBounds));document.getElementById('v34MicroRefresh').addEventListener('click',loadV34Micro);
-const _v34OldUpdate=updateV2ForWeather;updateV2ForWeather=function(data,idx,lat,lon,label){_v34OldUpdate(data,idx,lat,lon,label);renderV34Next48(data,idx);if(v34WeatherSound)v34SetSound(data,idx)};
+const _v34OldUpdate=updateV2ForWeather;updateV2ForWeather=function(data,idx,lat,lon,label){_v34OldUpdate(data,idx,lat,lon,label);renderV34Next48(data,idx);renderV37RainTimeline(data,idx);if(v34WeatherSound)v34SetSound(data,idx)};
 setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
 </script>
+
+<script>
+/* V4.01: honest source checks; no mock observations or invented live feeds. */
+(function(){
+ const set=(id,state,meta,kind)=>{const e=document.getElementById(id),m=document.getElementById(meta);if(e){e.textContent=state.label;e.className='v401-state '+(kind||'')}if(m)m.textContent=state.detail||''};
+ const elapsed=t=>Math.max(1,Math.round(performance.now()-t));
+ async function probe(url,parse){const t=performance.now(),r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(parse&&!parse(data))throw Error('پاسخ دادهٔ معتبر نداشت');return elapsed(t)}
+ async function check(){const btn=document.getElementById('v401CheckSources');if(!btn)return;btn.disabled=true;btn.textContent='در حال آزمایش…';const stamp=new Date().toLocaleString('fa-IR');const p=typeof lastWeatherPlace!=='undefined'&&lastWeatherPlace?lastWeatherPlace:{lat:35.6892,lon:51.389,label:'تهران'};const q=(p.lat||p.latitude||35.6892),w=(p.lon||p.longitude||51.389);const tests=[
+ ['forecast','v401ForecastState','v401ForecastMeta',()=>probe('https://api.open-meteo.com/v1/forecast?latitude='+q+'&longitude='+w+'&current=temperature_2m&forecast_days=1&timezone=auto',d=>Number.isFinite(d.current?.temperature_2m))],
+ ['air','v401AirState','v401AirMeta',()=>probe('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+q+'&longitude='+w+'&current=us_aqi&timezone=auto',d=>!!d.current)],
+ ['radar','v401RadarState','v401RadarMeta',()=>probe('https://api.rainviewer.com/public/weather-maps.json',d=>Array.isArray(d.radar?.past)||Array.isArray(d.radar?.nowcast))]
+ ];
+ await Promise.all(tests.map(async([key,id,meta,run])=>{try{const ms=await run();set(id,{label:'پاسخ‌گو ✓',detail:'پاسخ معتبر دریافت شد · '+ms+' ms'},meta,'ok')}catch(e){set(id,{label:'در دسترس نیست',detail:'این آزمایش از مرورگر انجام نشد؛ ممکن است شبکه، CORS یا سرویس مانع شده باشد.'},meta,'fail')}}));
+ const out=document.getElementById('v401LastCheck');if(out)out.textContent='آخرین آزمایش: '+stamp+' · نقطهٔ بررسی: '+(p.label||'نقطهٔ پیش‌فرض');btn.disabled=false;btn.textContent='آزمایش دوبارهٔ منابع';
+ }
+ document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('v401CheckSources');if(b)b.addEventListener('click',check);});
+ window.v401CheckSources=check;
+})();
+</script>
+<script>
+/* V4.50: verify active free APIs and Esri base-map tiles. */
+(function(){
+ const byId=id=>document.getElementById(id);
+ const stamp=()=>new Date().toLocaleString('fa-IR');
+ const setState=(id,label,kind,meta,detail)=>{const e=byId(id),m=byId(meta);if(e){e.textContent=label;e.className='v401-state '+kind}if(m)m.textContent=detail||''};
+ async function probe(url,valid){const t=performance.now(),r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(valid&&!valid(d))throw Error('ساختار پاسخ معتبر نبود');return {ms:Math.max(1,Math.round(performance.now()-t)),data:d}}
+ function coords(){const p=typeof lastWeatherPlace!=='undefined'&&lastWeatherPlace?lastWeatherPlace:{lat:35.6892,lon:51.389,label:'تهران'};return {lat:Number(p.lat||35.6892),lon:Number(p.lon||51.389),label:p.label||'نقطهٔ انتخاب‌شده'}}
+ function esriTileTest(){return new Promise(resolve=>{const lat=32.4,lon=53.7,z=5,n=2**z,x=Math.floor((lon+180)/360*n),y=Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n),img=new Image(),timer=setTimeout(()=>resolve({ok:false}),12000);img.onload=()=>{clearTimeout(timer);resolve({ok:true})};img.onerror=()=>{clearTimeout(timer);resolve({ok:false})};img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x})}
+ async function run(){
+  const btn=byId('v403CheckFree'),out=byId('v403LastCheck');if(!btn)return;btn.disabled=true;btn.textContent='در حال آزمایش منابع رایگان…';
+  const p=coords(),q='latitude='+encodeURIComponent(p.lat)+'&longitude='+encodeURIComponent(p.lon),tests=[
+   {id:'v403ForecastState',meta:'v403ForecastMeta',url:'https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m&forecast_days=1&timezone=auto',valid:d=>Number.isFinite(d.current?.temperature_2m),format:r=>'دمای مدل: '+r.data.current.temperature_2m+'°C · '+r.ms+' ms'},
+   {id:'v403AirState',meta:'v403AirMeta',url:'https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=us_aqi&timezone=auto',valid:d=>Number.isFinite(d.current?.us_aqi),format:r=>'US AQI: '+r.data.current.us_aqi+' · '+r.ms+' ms'},
+   {id:'v403EnsembleState',meta:'v403EnsembleMeta',url:'https://ensemble-api.open-meteo.com/v1/ensemble?'+q+'&hourly=temperature_2m&models=dwd_icon_seamless_eps&forecast_days=1&timezone=auto',valid:d=>Array.isArray(d.hourly?.time)&&Object.keys(d.hourly||{}).some(k=>k.startsWith('temperature_2m_member')),format:r=>Object.keys(r.data.hourly).filter(k=>k.startsWith('temperature_2m_member')).length+' عضو پیش‌بینی · '+r.ms+' ms'},
+   {id:'v403RadarState',meta:'v403RadarMeta',url:'https://api.rainviewer.com/public/weather-maps.json',valid:d=>Array.isArray(d.radar?.past)&&d.radar.past.length>0,format:r=>'فریم‌های گذشته: '+r.data.radar.past.length+' · '+r.ms+' ms'},
+   {id:'v403ArchiveState',meta:'v403ArchiveMeta',url:(()=>{const d=new Date(Date.now()-10*86400000).toISOString().slice(0,10);return 'https://archive-api.open-meteo.com/v1/archive?'+q+'&start_date='+d+'&end_date='+d+'&hourly=temperature_2m&timezone=auto'})(),valid:d=>Array.isArray(d.hourly?.time)&&d.hourly.time.length>0,format:r=>'بازتحلیل تاریخی پاسخ داد · '+r.ms+' ms'}
+  ];
+  await Promise.all(tests.map(async t=>{setState(t.id,'در حال بررسی…','pending',t.meta,'در حال درخواست مستقیم از سرویس…');try{const r=await probe(t.url,t.valid);setState(t.id,'پاسخ معتبر ✓','ok',t.meta,t.format(r))}catch(e){setState(t.id,'اکنون پاسخ نداد','fail',t.meta,'آزمایش مرورگر ناموفق بود: '+String(e.message||e)+' · ممکن است شبکه یا سرویس موقتاً مانع باشد.')}}));
+  setState('v450EsriState','در حال بررسی…','pending','v450EsriMeta','در حال آزمایش کاشی تصویر ماهواره‌ای Esri…');
+  const tile=await esriTileTest();setState('v450EsriState',tile.ok?'کاشی پاسخ داد ✓':'کاشی پاسخ نداد',tile.ok?'ok':'fail','v450EsriMeta',tile.ok?'یک کاشی مرکزی دریافت شد؛ پوشش و دسترسی سایر کاشی‌ها به شبکه وابسته است.':'کاشی آزمایشی بارگذاری نشد؛ ممکن است شبکه یا سرویس مانع شده باشد.');
+  if(out)out.textContent='آخرین آزمایش: '+stamp()+' · نقطهٔ بررسی: '+p.label+' · فقط منابع آزاد آزمایش شدند';btn.disabled=false;btn.textContent='آزمایش دوبارهٔ منابع رایگان';
+ }
+ document.addEventListener('DOMContentLoaded',()=>{byId('v403CheckFree')?.addEventListener('click',run)});window.v450CheckFreeSources=run;
+})();
+</script>
+<script>
+/* Shahrokh Weather V4.50 — live model tools, transparent limitations, no widget builder. */
+(function(){
+ const byId=id=>document.getElementById(id);
+ const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const finite=value=>Number.isFinite(Number(value));
+ const fmt=(value,d=1)=>finite(value)?new Intl.NumberFormat('fa-IR',{maximumFractionDigits:d}).format(Number(value)):'—';
+ const windDirection=deg=>{const labels=['شمال','شمال‌شرق','شرق','جنوب‌شرق','جنوب','جنوب‌غرب','غرب','شمال‌غرب'];return finite(deg)?labels[Math.round(Number(deg)/45)%8]:'—'};
+ const weatherLabel=code=>({0:'صاف',1:'عمدتاً صاف',2:'نیمه‌ابری',3:'ابری',45:'مه',48:'مه یخ‌زن',51:'نم‌نم باران',53:'باران ریز',55:'باران ریز شدید',61:'باران خفیف',63:'باران',65:'باران شدید',71:'برف خفیف',73:'برف',75:'برف شدید',77:'دانه‌های برف',80:'رگبار',81:'رگبار باران',82:'رگبار شدید',85:'رگبار برف',86:'رگبار برف شدید',95:'توفان تندری',96:'تگرگ همراه توفان',99:'تگرگ شدید همراه توفان'}[Number(code)]||'وضعیت متغیر');
+ const currentPoint=()=>{
+  if(typeof lastWeatherPlace!=='undefined'&&lastWeatherPlace&&finite(lastWeatherPlace.lat)&&finite(lastWeatherPlace.lon))return {lat:Number(lastWeatherPlace.lat),lon:Number(lastWeatherPlace.lon),label:lastWeatherPlace.label||'نقطهٔ انتخاب‌شده'};
+  if(typeof selectedPoint!=='undefined'&&selectedPoint&&finite(selectedPoint.lat)&&finite(selectedPoint.lon))return {lat:Number(selectedPoint.lat),lon:Number(selectedPoint.lon),label:selectedPoint.label||'نقطهٔ انتخاب‌شده'};
+  if(typeof citySel!=='undefined'&&typeof cities!=='undefined'&&cities[Number(citySel.value)]){const c=cities[Number(citySel.value)];return {lat:Number(c[2]),lon:Number(c[3]),label:c[1]}}
+  return null;
+ };
+ async function getJSON(base,params){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),16000);
+  try{const u=new URL(base);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null)u.searchParams.set(k,String(v))});const r=await fetch(u.toString(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}
+  finally{clearTimeout(timer)}
+ }
+ const multiRows=(data,count)=>{const rows=Array.isArray(data)?data:[data];return rows.length===count?rows:(count===1?[data]:rows)};
+ const setText=(id,text)=>{const el=byId(id);if(el)el.textContent=String(text??'')};
+ const metric=(label,value,unit='',detail='')=>'<div class="v450-metric"><small>'+esc(label)+'</small><strong>'+esc(value)+(unit?' <small>'+esc(unit)+'</small>':'')+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>';
+ const item=(title,value,detail='',kind='')=>'<div class="v450-item"><div><b>'+esc(title)+'</b><small>'+esc(detail)+'</small></div><strong class="'+kind+'">'+esc(value)+'</strong></div>';
+ const alertCard=(title,desc,kind='v450-warn')=>'<article class="v450-alert"><strong class="'+kind+'">'+esc(title)+'</strong><span>'+esc(desc)+'</span></article>';
+ let selectedWeather=null,selectedAir=null,extraBusy=false,refreshTimer=null,reportRows=[];
+ const roadPoints=[
+  {name:'کندوان · محور کرج–چالوس',lat:36.14,lon:51.31,elevation:2550},
+  {name:'گزنک · محور هراز',lat:35.89,lon:52.22,elevation:1650},
+  {name:'گدوک · محور فیروزکوه',lat:35.93,lon:52.75,elevation:2200},
+  {name:'گردنه حیران',lat:38.42,lon:48.69,elevation:1500},
+  {name:'منجیل · آزادراه قزوین–رشت',lat:36.75,lon:49.42,elevation:350}
+ ];
+ const mountainPoints=[
+  {name:'دماوند · ارتفاعات البرز',lat:35.95,lon:52.11,elevation:4200},
+  {name:'دیزین · ارتفاعات البرز',lat:36.03,lon:51.43,elevation:2650},
+  {name:'توچال · ارتفاعات تهران',lat:35.90,lon:51.40,elevation:3900},
+  {name:'پولادکف · سپیدان',lat:30.42,lon:51.98,elevation:2850}
+ ];
+ function aqiLabel(value){
+  if(!finite(value))return 'داده در دسترس نیست';
+  const n=Number(value);
+  return n<=20?'خوب':n<=40?'قابل قبول':n<=60?'متوسط':n<=80?'نامطلوب':n<=100?'بسیار نامطلوب':'بسیار ناسالم';
+ }
+ function renderAir(data){
+  const c=data.current||{},values=[
+   metric('شاخص اروپا',finite(c.european_aqi)?Math.round(c.european_aqi):'—','EAQI',aqiLabel(c.european_aqi)),
+   metric('شاخص آمریکا',finite(c.us_aqi)?Math.round(c.us_aqi):'—','US AQI'),
+   metric('PM2.5',fmt(c.pm2_5),'µg/m³'),
+   metric('PM10',fmt(c.pm10),'µg/m³'),
+   metric('گردوغبار مدل',fmt(c.dust),'µg/m³'),
+   metric('ازن سطحی',fmt(c.ozone),'µg/m³'),
+   metric('دی‌اکسید نیتروژن',fmt(c.nitrogen_dioxide),'µg/m³'),
+   metric('دی‌اکسید گوگرد',fmt(c.sulphur_dioxide),'µg/m³'),
+   metric('کربن مونوکسید',fmt(c.carbon_monoxide),'µg/m³'),
+   metric('عمق نوری هواویز',fmt(c.aerosol_optical_depth,3),'AOD')
+  ];
+  byId('v450AirSummary').innerHTML=values.join('');
+  const h=data.hourly||{},pollen=['alder_pollen','birch_pollen','grass_pollen','mugwort_pollen','olive_pollen','ragweed_pollen'];
+  const available=pollen.filter(k=>Array.isArray(h[k])&&h[k].some(x=>finite(x)));
+  const pollenText=available.length?available.map(k=>k+': '+fmt(h[k][0])+' grains/m³').join(' · '):'دادهٔ گرده برای این مختصات در پاسخ سرویس موجود نیست؛ این به معنی صفر بودن گرده نیست.';
+  byId('v450Health').innerHTML=[
+   item('رده‌بندی تقریبی شاخص اروپا',aqiLabel(c.european_aqi),'بر پایهٔ EAQI مدل'),
+   item('گردهٔ گیاهان',available.length?'داده موجود است':'داده موجود نیست',pollenText),
+   item('کیفیت هوای کلی',finite(c.european_aqi)?fmt(c.european_aqi,0)+' EAQI':'نامشخص','خروجی شبکهٔ مدل؛ نه ایستگاه سنجش محلی'),
+   item('شاخص UV',fmt((data.hourly?.uv_index||[])[0]),'شاخص فرابنفش مدل')
+  ].join('');
+  setText('v450AirStatus','زمان داده: '+(c.time||'—')+' · منبع: Open-Meteo Air Quality');
+ }
+ function renderModelAlerts(weather){
+  const h=weather.hourly||{},times=h.time||[],p=(h.precipitation_probability||[]).slice(0,24).map(Number),gust=(h.wind_gusts_10m||[]).slice(0,24).map(Number),vis=(h.visibility||[]).slice(0,24).map(Number),snow=(h.snowfall||[]).slice(0,24).map(Number);
+  const maxP=Math.max(0,...p.filter(Number.isFinite)),maxG=Math.max(0,...gust.filter(Number.isFinite)),validVis=vis.filter(Number.isFinite),minVis=validVis.length?Math.min(...validVis):NaN,snowSum=snow.reduce((a,b)=>a+(Number(b)||0),0),alerts=[];
+  const pIndex=p.findIndex(x=>x===maxP),gIndex=gust.findIndex(x=>x===maxG);
+  if(maxP>=60)alerts.push(alertCard('احتمال بارش بالا','بیشینهٔ احتمال بارش در ۲۴ ساعت آینده '+fmt(maxP,0)+'٪ · '+(times[pIndex]||'زمان نامشخص')));
+  if(maxG>=45)alerts.push(alertCard('تندباد قابل توجه در مدل','بیشینهٔ تندباد '+fmt(maxG,0)+' km/h · '+(times[gIndex]||'زمان نامشخص')));
+  if(finite(minVis)&&minVis<2000)alerts.push(alertCard('کاهش دید افقی در پیش‌بینی','کمترین دید مدل در ۲۴ ساعت آینده حدود '+fmt(minVis/1000)+' کیلومتر است.'));
+  if(snowSum>0)alerts.push(alertCard('بارش برف در بخشی از بازه','جمع برف پیش‌بینی‌شده در ۲۴ ساعت آینده حدود '+fmt(snowSum)+' سانتی‌متر است.'));
+  if(!alerts.length)alerts.push(alertCard('آستانهٔ نمایشی خاصی رد نشد','این فقط بررسی آستانه‌های این پنل است؛ به معنی نبود خطر یا نبود هشدار رسمی نیست.','v450-good'));
+  byId('v450ModelAlerts').innerHTML=alerts.join('');
+ }
+ function renderLifestyle(weather,air){
+  const c=weather.current||{},h=weather.hourly||{},aq=air?.current||{},maxP=Math.max(0,...(h.precipitation_probability||[]).slice(0,24).map(x=>Number(x)||0)),maxG=Math.max(0,...(h.wind_gusts_10m||[]).slice(0,24).map(x=>Number(x)||0)),vis=(h.visibility||[]).slice(0,24).map(Number).filter(Number.isFinite),minVis=vis.length?Math.min(...vis):NaN,uv=Number((air?.hourly?.uv_index||[])[0]),aqi=Number(aq.european_aqi),hum=Number(c.relative_humidity_2m),temp=Number(c.temperature_2m);
+  const act=[
+   item('برنامه‌ریزی فضای باز',finite(aqi)&&aqi>80?'کیفیت هوا نامطلوب':maxP>=60?'احتمال بارش بالا':maxG>=45?'باد نسبتاً شدید':'شاخص هواشناسی ویژه‌ای دیده نشد','بر پایهٔ AQI، احتمال بارش و تندباد مدل'),
+   item('خشک‌شدن لباس در فضای باز',maxP>=40?'احتمال بارش؛ مناسب نیست':hum>=80?'رطوبت بالا؛ روند خشک‌شدن کندتر':'بر اساس رطوبت و بارش، شرایط بهتر است','رطوبت فعلی: '+fmt(hum,0)+'٪ · بیشینهٔ احتمال بارش: '+fmt(maxP,0)+'٪'),
+   item('دید افقی برای رفت‌وآمد',finite(minVis)&&minVis<2000?'دید مدل در برخی ساعات پایین است':'افت شدید دید در خروجی دیده نشد','کمترین دید پیش‌بینی‌شده: '+(finite(minVis)?fmt(minVis/1000)+' km':'—')+' · دادهٔ ترافیک یا انسداد جاده نیست'),
+   item('تابش فرابنفش',finite(uv)?(uv>=8?'بسیار زیاد':uv>=6?'زیاد':uv>=3?'متوسط':'کم'):'داده ندارد','UV: '+fmt(uv)+' · شاخص مدل')
+  ];
+  byId('v450Lifestyle').innerHTML=act.join('');
+  const daily=weather.daily||{},soil=h.soil_temperature_0cm||[],soil6=h.soil_temperature_6cm||[],soil18=h.soil_temperature_18cm||[],moist=h.soil_moisture_0_to_1cm||[],etDay=daily.et0_fao_evapotranspiration||[],etHour=h.et0_fao_evapotranspiration||[];
+  byId('v450Agri').innerHTML=[
+   item('دمای خاک سطحی',fmt(soil[0])+' °C','مدل · لایهٔ صفر سانتی‌متر'),
+   item('دمای خاک در عمق ۶ سانتی‌متر',fmt(soil6[0])+' °C','مدل · عمق ۶ سانتی‌متر'),
+   item('دمای خاک در عمق ۱۸ سانتی‌متر',fmt(soil18[0])+' °C','مدل · عمق ۱۸ سانتی‌متر'),
+   item('رطوبت سطح خاک',fmt(moist[0],3),'m³/m³ · در صورت وجود در پاسخ'),
+   item('ET₀ روزانه',fmt(etDay[0],2)+' mm','تبخیر و تعرق مرجع روزانه · مدل'),
+   item('ET₀ ساعتی',fmt(etHour[0],2)+' mm','مقدار بازهٔ نخست پیش‌بینی')
+  ].join('');
+  setText('v450HazardsStatus','نقطه: '+(currentPoint()?.label||'—')+' · زمان مدل: '+(c.time||'—')+' · Open-Meteo Forecast');
+ }
+ async function refreshCityModules(){
+  const p=currentPoint();if(!p){setText('v450CityStatus','ابتدا یک شهر یا نقطه را انتخاب کن.');return}
+  if(extraBusy)return;extraBusy=true;setText('v450CityStatus','در حال دریافت داده‌های تازه برای '+p.label+'…');
+  const forecastParams={latitude:p.lat,longitude:p.lon,timezone:'auto',forecast_days:3,
+   current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl',
+   hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,visibility,wind_speed_10m,wind_gusts_10m,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_moisture_0_to_1cm,et0_fao_evapotranspiration',
+   daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,et0_fao_evapotranspiration'};
+  const airParams={latitude:p.lat,longitude:p.lon,timezone:'auto',forecast_days:2,current:'us_aqi,european_aqi,pm2_5,pm10,dust,aerosol_optical_depth,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone',hourly:'uv_index,uv_index_clear_sky,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen'};
+  try{
+   const [wr,ar]=await Promise.allSettled([getJSON('https://api.open-meteo.com/v1/forecast',forecastParams),getJSON('https://air-quality-api.open-meteo.com/v1/air-quality',airParams)]);
+   if(wr.status==='fulfilled'){selectedWeather=wr.value;renderModelAlerts(selectedWeather);renderLifestyle(selectedWeather,ar.status==='fulfilled'?ar.value:null);setText('v450HazardsStatus','نقطه: '+p.label+' · زمان داده: '+(selectedWeather.current?.time||'—')+' · Open-Meteo Forecast')}
+   else{setText('v450HazardsStatus','دریافت پیش‌بینی ناموفق بود: '+String(wr.reason?.message||wr.reason));setText('v450Lifestyle','دادهٔ پیش‌بینی دریافت نشد.')}
+   if(ar.status==='fulfilled'){selectedAir=ar.value;renderAir(selectedAir);if(wr.status==='fulfilled')renderLifestyle(wr.value,selectedAir)}
+   else{setText('v450AirStatus','دادهٔ کیفیت هوا اکنون دریافت نشد؛ مقدار ساختگی جایگزین نمی‌شود.');setText('v450AirSummary','کیفیت هوا در این درخواست در دسترس نیست.')}
+   if(wr.status==='fulfilled')setText('v450CityStatus','دادهٔ '+p.label+' دریافت شد · زمان مدل: '+(selectedWeather.current?.time||'—')+' · برخی متغیرها خروجی شبکهٔ مدل‌اند.');
+  }finally{extraBusy=false}
+ }
+ function renderPointRows(target,points,rows,kind){
+  const el=byId(target);if(!el)return;
+  el.innerHTML=points.map((p,i)=>{
+   const d=rows[i]||{},c=d.current||{},h=d.hourly||{},day=d.daily||{},vis=(h.visibility||[]).slice(0,24).map(Number).filter(Number.isFinite),minVis=vis.length?Math.min(...vis):NaN,prob=Number(day.precipitation_probability_max?.[0]),gust=Number(c.wind_gusts_10m),temp=Number(c.temperature_2m),snow=Number(h.snow_depth?.[0]),snowfall=Number(day.snowfall_sum?.[0]),code=Number(c.weather_code);
+   const risks=[];if(finite(prob)&&prob>=60)risks.push('احتمال بارش بالا');if(finite(gust)&&gust>=45)risks.push('تندباد قابل توجه');if(finite(minVis)&&minVis<2000)risks.push('دید پایین در مدل');if(kind==='mountain'&&finite(snowfall)&&snowfall>0)risks.push('بارش برف پیش‌بینی شده');if(kind==='mountain'&&finite(temp)&&temp<=0)risks.push('دمای زیر صفر');
+   const extra=kind==='road'?'کمترین دید ساعتی: '+(finite(minVis)?fmt(minVis/1000)+' km':'—')+' · بیشینه احتمال بارش: '+(finite(prob)?fmt(prob,0)+'٪':'—'):'عمق برف مدل: '+(finite(snow)?fmt(snow)+' m':'—')+' · جمع برف روز: '+(finite(snowfall)?fmt(snowfall)+' cm':'—');
+   return '<div class="v450-item"><div><b>'+esc(p.name)+'</b><small>'+esc(weatherLabel(code))+' · '+esc(risks.length?risks.join(' · '):'از آستانه‌های نمایشی این پنل عبور نکرد')+'<br>'+esc(extra)+'</small></div><strong>'+esc(fmt(temp,0))+'°C<br>'+esc(fmt(gust,0))+' km/h</strong></div>';
+  }).join('');
+ }
+ async function loadRoadAndMountains(){
+  const points=roadPoints.concat(mountainPoints),params={latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),elevation:points.map(p=>p.elevation).join(','),timezone:'auto',forecast_days:2,
+   current:'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',
+   hourly:'visibility,precipitation_probability,snowfall,snow_depth,wind_gusts_10m',
+   daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max'};
+  setText('v450HazardsStatus','در حال دریافت پیش‌بینی نقاط جاده‌ای و کوهستانی…');
+  try{const raw=await getJSON('https://api.open-meteo.com/v1/forecast',params),rows=multiRows(raw,points.length);renderPointRows('v450Roads',roadPoints,rows.slice(0,roadPoints.length),'road');renderPointRows('v450MountainQuickList',mountainPoints,rows.slice(roadPoints.length),'mountain');}
+  catch(e){setText('v450Roads','دادهٔ نقاط جاده‌ای دریافت نشد: '+e.message);setText('v450Mountains','دادهٔ نقاط کوهستانی دریافت نشد: '+e.message)}
+ }
+ async function loadSea(){
+  const parts=String(byId('v450SeaSelect')?.value||'28.98,50.84').split(',').map(Number),name=byId('v450SeaSelect')?.selectedOptions?.[0]?.textContent||'ساحل انتخاب‌شده';
+  setText('v450SeaStatus','در حال دریافت پیش‌بینی موج برای '+name+'…');
+  try{
+   const d=await getJSON('https://marine-api.open-meteo.com/v1/marine',{latitude:parts[0],longitude:parts[1],timezone:'auto',forecast_days:2,current:'wave_height,wave_direction,wave_period,sea_surface_temperature',hourly:'wave_height',daily:'wave_height_max,wave_direction_dominant,wave_period_max'}),c=d.current||{},day=d.daily||{};
+   byId('v450SeaData').innerHTML=[metric('ارتفاع موج',fmt(c.wave_height,2),'m'),metric('جهت موج',fmt(c.wave_direction,0),'درجه'),metric('دورهٔ موج',fmt(c.wave_period,1),'ثانیه'),metric('دمای سطح دریا',fmt(c.sea_surface_temperature,1),'°C'),metric('بیشینهٔ موج روز',fmt(day.wave_height_max?.[0],2),'m'),metric('جهت غالب موج روز',fmt(day.wave_direction_dominant?.[0],0),'درجه')].join('');
+   setText('v450SeaStatus','زمان مدل: '+(c.time||'—')+' · مدل دریایی Open-Meteo. این داده برای تصمیم ایمنی دریایی کافی نیست.');
+  }catch(e){setText('v450SeaStatus','دادهٔ دریایی اکنون برای این نقطه در دسترس نبود: '+e.message);setText('v450SeaData','مقدار ساختگی نمایش داده نمی‌شود.')}
+ }
+ function citySelectOptions(el,defaultIndex){
+  if(!el||typeof cities==='undefined')return;el.innerHTML='';
+  cities.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c[1]+' — '+c[0];el.append(o)});
+  el.value=String(defaultIndex);
+ }
+ async function compareCities(){
+  const indexes=[1,2,3].map(i=>Number(byId('v450Compare'+i)?.value)),chosen=indexes.map(i=>cities[i]).filter(Boolean);if(chosen.length!==3)return;
+  setText('v450CompareOut','در حال دریافت دادهٔ هم‌زمان سه شهر…');
+  const lat=chosen.map(c=>c[2]).join(','),lon=chosen.map(c=>c[3]).join(',');
+  try{
+   const [w,a]=await Promise.all([
+    getJSON('https://api.open-meteo.com/v1/forecast',{latitude:lat,longitude:lon,current:'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,wind_gusts_10m',timezone:'auto'}),
+    getJSON('https://air-quality-api.open-meteo.com/v1/air-quality',{latitude:lat,longitude:lon,current:'european_aqi,pm2_5,pm10',timezone:'auto'})
+   ]);
+   const wr=multiRows(w,3),ar=multiRows(a,3),rows=chosen.map((c,i)=>'<tr><td>'+esc(c[1])+'</td><td>'+fmt(wr[i]?.current?.temperature_2m)+'°</td><td>'+fmt(wr[i]?.current?.apparent_temperature)+'°</td><td>'+fmt(wr[i]?.current?.relative_humidity_2m,0)+'٪</td><td>'+fmt(wr[i]?.current?.wind_speed_10m,0)+' km/h · '+windDirection(wr[i]?.current?.wind_direction_10m)+'</td><td>'+fmt(wr[i]?.current?.precipitation)+' mm</td><td>'+fmt(ar[i]?.current?.european_aqi,0)+'</td></tr>');
+   byId('v450CompareOut').innerHTML='<table class="v450-table"><thead><tr><th>شهر</th><th>دما</th><th>احساس‌شده</th><th>رطوبت</th><th>باد</th><th>بارش</th><th>EAQI</th></tr></thead><tbody>'+rows.join('')+'</tbody></table><p class="v450-note">زمان دریافت: '+esc(wr[0]?.current?.time||'—')+' · دادهٔ کیفیت هوا و هواشناسی خروجی مدل‌اند.</p>';
+  }catch(e){setText('v450CompareOut','مقایسه انجام نشد: '+e.message)}
+ }
+ function renderNational(){
+  const out=byId('v450National');if(!out)return;
+  if(typeof iranPulseRows==='undefined'||!Array.isArray(iranPulseRows)||!iranPulseRows.length){out.textContent='دادهٔ مراکز استان‌ها هنوز دریافت نشده؛ دکمهٔ تازه‌سازی را بزن.';return}
+  const good=iranPulseRows.filter(x=>finite(x.temperature_2m)&&finite(x.wind_speed_10m));if(!good.length){out.textContent='دادهٔ کافی در دسترس نیست.';return}
+  const hot=[...good].sort((a,b)=>b.temperature_2m-a.temperature_2m).slice(0,3),cold=[...good].sort((a,b)=>a.temperature_2m-b.temperature_2m).slice(0,3),wind=[...good].sort((a,b)=>b.wind_speed_10m-a.wind_speed_10m).slice(0,3);
+  const group=(title,rows,key)=>'<div class="v450-item"><div><b>'+title+'</b><small>'+rows.map(r=>esc(r.city)+' '+fmt(r[key],0)+(key==='wind_speed_10m'?' km/h':'°C')).join(' · ')+'</small></div></div>';
+  out.innerHTML=group('گرم‌ترین برآوردها',hot,'temperature_2m')+group('سردترین برآوردها',cold,'temperature_2m')+group('بادخیزترین برآوردها',wind,'wind_speed_10m');
+ }
+ function reportLoad(){try{const data=JSON.parse(localStorage.getItem('shahrokhWeatherV450Reports')||'[]');reportRows=Array.isArray(data)?data:[]}catch(e){reportRows=[]}reportRender()}
+ function reportRender(){
+  const out=byId('v450ReportsFeed');if(!out)return;out.innerHTML='';
+  if(!reportRows.length){out.textContent='هنوز گزارشی در این مرورگر ذخیره نشده است.';return}
+  reportRows.slice(0,20).forEach(r=>{const box=document.createElement('div');box.className='v450-item';const left=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small');b.textContent=r.city+' · '+r.condition;small.textContent=r.note+' · '+r.time;left.append(b,small);box.append(left);out.append(box)});
+ }
+ function reportInit(){
+  const form=byId('v450ReportForm'),sel=byId('v450ReportCity');if(!form||!sel)return;
+  cities.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c[1];sel.append(o)});
+  reportLoad();
+  form.addEventListener('submit',e=>{e.preventDefault();const ix=Number(sel.value),note=byId('v450ReportText').value.trim();if(!note)return;const c=cities[ix],row={city:c?.[1]||'شهر انتخابی',condition:byId('v450ReportCondition').value,note,time:new Date().toLocaleString('fa-IR')};reportRows.unshift(row);reportRows=reportRows.slice(0,20);try{localStorage.setItem('shahrokhWeatherV450Reports',JSON.stringify(reportRows));setText('v450ReportsStatus','گزارش فقط روی همین مرورگر ذخیره شد.')}catch(err){setText('v450ReportsStatus','ذخیره‌سازی محلی در این مرورگر در دسترس نیست.')};byId('v450ReportText').value='';reportRender()});
+  byId('v450ClearReports')?.addEventListener('click',()=>{reportRows=[];try{localStorage.removeItem('shahrokhWeatherV450Reports')}catch(e){}reportRender();setText('v450ReportsStatus','گزارش‌های محلی پاک شدند.')});
+ }
+ let favoriteIndexes=[];
+ function favoritesLoad(){try{const a=JSON.parse(localStorage.getItem('shahrokhWeatherV450Favorites')||'[7,10,24,16,0]');favoriteIndexes=Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&cities[i]):[7,10,24,16,0]}catch(e){favoriteIndexes=[7,10,24,16,0]}favoritesRender()}
+ function favoritesSave(){try{localStorage.setItem('shahrokhWeatherV450Favorites',JSON.stringify(favoriteIndexes))}catch(e){}favoritesRender()}
+ function favoritesRender(){
+  const root=byId('v450FavoriteButtons');if(!root)return;root.innerHTML='';
+  const active=typeof citySel!=='undefined'&&citySel.value!=='custom'?Number(citySel.value):-1;
+  favoriteIndexes.forEach(i=>{const c=cities[i];if(!c)return;const b=document.createElement('button');b.type='button';b.className='v450-favorite-chip'+(i===active?' active':'');b.textContent=c[1];b.addEventListener('click',()=>{citySel.value=String(i);citySel.dispatchEvent(new Event('change'));favoritesRender()});root.append(b)});
+ }
+ function favoriteToggleCurrent(){
+  if(citySel.value==='custom'){setText('mapStatus','برای افزودن شهر منتخب، ابتدا یکی از شهرهای فهرست را انتخاب کن.');return}
+  const i=Number(citySel.value),at=favoriteIndexes.indexOf(i);if(at>=0)favoriteIndexes.splice(at,1);else favoriteIndexes.push(i);favoritesSave();
+ }
+ function themeToggle(){
+  const on=document.body.classList.toggle('v450-light');const b=byId('v450Theme');if(b){b.textContent=on?'🌙 تم تیره':'🌗 تم روشن';b.setAttribute('aria-pressed',String(on))}
+  try{localStorage.setItem('shahrokhWeatherV450Theme',on?'light':'dark')}catch(e){}
+ }
+ function themeLoad(){try{if(localStorage.getItem('shahrokhWeatherV450Theme')==='light'){document.body.classList.add('v450-light');const b=byId('v450Theme');if(b){b.textContent='🌙 تم تیره';b.setAttribute('aria-pressed','true')}}}catch(e){}}
+ function toggleLayerControl(mapObject,buttonId){
+  const b=byId(buttonId);if(!mapObject||!b)return;
+  const control=mapObject.getContainer().querySelector('.leaflet-control-layers');
+  if(!control){setText(buttonId==='mapLayersBtn'?'mapStatus':'v34RadarStatus','کنترل لایه‌ها هنوز آماده نیست.');return}
+  const open=control.classList.toggle('leaflet-control-layers-expanded');b.setAttribute('aria-expanded',String(open));
+ }
+ function bind(){
+  favoritesLoad();reportInit();themeLoad();
+  citySelectOptions(byId('v450Compare1'),7);citySelectOptions(byId('v450Compare2'),24);citySelectOptions(byId('v450Compare3'),10);
+  byId('v450AddFavorite')?.addEventListener('click',favoriteToggleCurrent);
+  byId('v450Refresh')?.addEventListener('click',()=>{if(typeof load==='function')load();refreshCityModules();loadRoadAndMountains();if(window.v415LoadDetails)window.v415LoadDetails().catch(()=>{})});
+  byId('v450Theme')?.addEventListener('click',themeToggle);
+  byId('mapLayersBtn')?.addEventListener('click',()=>{toggleLayerControl(typeof map!=='undefined'?map:null,'mapLayersBtn');if(typeof map!=='undefined'&&map)map.invalidateSize()});
+  byId('v450RadarLayersButton')?.addEventListener('click',()=>{toggleLayerControl(typeof v34RadarMap!=='undefined'?v34RadarMap:null,'v450RadarLayersButton');if(typeof v34RadarMap!=='undefined'&&v34RadarMap)v34RadarMap.invalidateSize()});
+  byId('v450RefreshHazards')?.addEventListener('click',()=>{refreshCityModules();loadRoadAndMountains()});
+  byId('v450RefreshRoads')?.addEventListener('click',loadRoadAndMountains);
+  byId('v450RefreshMountains')?.addEventListener('click',loadRoadAndMountains);
+  byId('v450SeaRefresh')?.addEventListener('click',loadSea);
+  byId('v450SeaSelect')?.addEventListener('change',loadSea);
+  byId('v450RefreshCity')?.addEventListener('click',refreshCityModules);
+  byId('v450CompareBtn')?.addEventListener('click',compareCities);
+  byId('v450NationalRefresh')?.addEventListener('click',()=>{if(typeof loadCityWeatherOnMap==='function')Promise.resolve(loadCityWeatherOnMap()).then(renderNational).catch(renderNational);else renderNational()});
+  if(typeof updateV2ForWeather==='function'&&!window.__v450UpdateWrapped){
+   const oldUpdate=updateV2ForWeather;
+   updateV2ForWeather=function(...args){const result=oldUpdate.apply(this,args);favoritesRender();if(refreshTimer)clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{refreshCityModules();if(window.v415LoadDetails)window.v415LoadDetails().catch(e=>setText('v415Status','جزئیات تکمیلی دریافت نشد: '+e.message))},450);return result};
+   window.__v450UpdateWrapped=true;
+  }
+  if(typeof renderIranPulse==='function'&&!window.__v450PulseWrapped){
+   const oldPulse=renderIranPulse;renderIranPulse=function(...args){const result=oldPulse.apply(this,args);renderNational();return result};window.__v450PulseWrapped=true;
+  }
+  setTimeout(()=>{refreshCityModules();loadRoadAndMountains();renderNational()},1000);
+  setTimeout(()=>{if(window.v415LoadDetails)window.v415LoadDetails().catch(()=>{})},1600);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+ window.v450RefreshAll=()=>Promise.all([refreshCityModules(),loadRoadAndMountains(),loadSea(),compareCities()]);
+})();
+</script>
+
+<script>
+/* V4.52 mountain point forecast */
+(()=> {
+ const $=id=>document.getElementById(id);
+ const escM=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmtM=(v,d=1)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
+ async function reqM(lat,lon,elev){
+  const u=new URL('https://api.open-meteo.com/v1/forecast');
+  Object.entries({latitude:lat,longitude:lon,elevation:elev,timezone:'auto',forecast_days:3,
+   current:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',
+   hourly:'temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,snow_depth,freezing_level_height,wind_speed_10m,wind_gusts_10m,visibility,weather_code',
+   daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max'}).forEach(([k,v])=>u.searchParams.set(k,String(v)));
+  const res=await fetch(u,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);return res.json();
+ }
+ function getPoint(){
+  const choice=$('v452MountainSelect')?.value||'35.95,52.11,4200';
+  if(choice==='custom'){
+   const lat=Number($('v452MountainLat')?.value),lon=Number($('v452MountainLon')?.value),elev=Number($('v452MountainElevation')?.value);
+   if(!Number.isFinite(lat)||lat<24||lat>40||!Number.isFinite(lon)||lon<44||lon>64||!Number.isFinite(elev)||elev<0||elev>6000)throw Error('مختصات ایران و ارتفاع را درست وارد کن.');
+   return {lat,lon,elev,name:'نقطهٔ کوهستانی دلخواه'};
+  }
+  const p=choice.split(',').map(Number),o=$('v452MountainSelect').selectedOptions[0];
+  return {lat:p[0],lon:p[1],elev:p[2],name:o.textContent.split(' · ')[0]};
+ }
+ async function loadSelected(){
+  const status=$('v452MountainStatus'),metrics=$('v452MountainMetrics'),hours=$('v452MountainHours');
+  if(!status||!metrics||!hours)return;
+  status.textContent='در حال دریافت پیش‌بینی ارتفاع انتخاب‌شده…';metrics.innerHTML='';hours.innerHTML='';
+  try{
+   const p=getPoint(),d=await reqM(p.lat,p.lon,p.elev),c=d.current||{},h=d.hourly||{},day=d.daily||{},t=h.time||[];
+   const idx=Math.max(0,t.findIndex(x=>x>=c.time));const end=Math.min(idx+24,t.length);
+   const maxWind=Math.max(...(h.wind_gusts_10m||[]).slice(idx,end).map(Number).filter(Number.isFinite));
+   const maxProb=Math.max(...(h.precipitation_probability||[]).slice(idx,end).map(Number).filter(Number.isFinite));
+   const snow=day.snowfall_sum?.[0],depth=h.snow_depth?.[idx],freeze=h.freezing_level_height?.[idx];
+   const metrics=[
+    ['دمای کنونی',fmtM(c.temperature_2m)+' °C','احساس‌شده '+fmtM(c.apparent_temperature)+'°'],
+    ['باد کنونی',fmtM(c.wind_speed_10m,0)+' km/h','تندباد '+fmtM(c.wind_gusts_10m,0)+' km/h'],
+    ['بیشینه تندباد ۲۴ ساعت',fmtM(maxWind,0)+' km/h','خروجی مدل ساعتی'],
+    ['بیشینه احتمال بارش',fmtM(maxProb,0)+'٪','۲۴ ساعت آینده'],
+    ['برف تازهٔ روز نخست',fmtM(snow,1)+' cm','جمع روزانهٔ مدل'],
+    ['عمق برف مدل',fmtM(depth,2)+' m','ممکن است برای برخی نقاط موجود نباشد'],
+    ['تراز صفر درجه',fmtM(freeze,0)+' m','ارتفاع تقریبی سطح انجماد']
+   ];
+   metrics.innerHTML=metrics.map(x=>'<div class="v450-metric"><small>'+escM(x[0])+'</small><strong>'+escM(x[1])+'</strong><small>'+escM(x[2])+'</small></div>').join('');
+   const rows=[];
+   for(let i=idx;i<Math.min(idx+12,t.length);i++){
+    const date=new Date(t[i]);const hh=String(date.getHours()).padStart(2,'0')+':00';
+    rows.push('<div><small>'+hh+'</small><b>'+fmtM(h.temperature_2m?.[i],0)+'°C</b><span>❄ '+fmtM(h.snowfall?.[i],1)+' cm</span><small>باد '+fmtM(h.wind_gusts_10m?.[i],0)+' km/h</small><small>بارش '+fmtM(h.precipitation_probability?.[i],0)+'٪</small></div>');
+   }
+   hours.innerHTML='<div class="v452-mountain-hour">'+rows.join('')+'</div>';
+   status.textContent=p.name+' · ارتفاع ورودی '+p.elev+' متر · مختصات '+p.lat.toFixed(3)+', '+p.lon.toFixed(3)+' · زمان مدل '+(c.time||'—')+' · Open-Meteo';
+  }catch(e){status.textContent='دریافت پیش‌بینی کوهستان انجام نشد: '+e.message;metrics.textContent='دادهٔ ساختگی جایگزین نمی‌شود.'}
+ }
+ function init(){
+  const sel=$('v452MountainSelect'),custom=$('v452MountainCustom');
+  sel?.addEventListener('change',()=>{custom.hidden=sel.value!=='custom';custom.style.display=sel.value==='custom'?'flex':'none';if(sel.value!=='custom')loadSelected()});
+  $('v450RefreshMountains')?.addEventListener('click',loadSelected);
+  $('v452MountainLat')?.addEventListener('change',()=>{});
+  if(sel&&custom){custom.hidden=sel.value!=='custom';custom.style.display=sel.value==='custom'?'flex':'none';}
+  if(sel)loadSelected();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ window.v452LoadMountain=loadSelected;
+})();
+</script>
+
 </body></html>
