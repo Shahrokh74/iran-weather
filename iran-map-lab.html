@@ -55,7 +55,7 @@ function ringsFromGeo(g){
  return out;
 }
 function pointInRing(point,ring){
- const x=point[1],y=point[0];let inside=false;
+ const x=point[0],y=point[1];let inside=false;
  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
   const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
   const hit=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi);
