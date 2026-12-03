@@ -1211,7 +1211,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
    if(!data.posts?.length){root.textContent='پیامی برای نمایش نیست.';return}
    data.posts.forEach(p=>{
     const el=document.createElement('div');el.className='v452-admin-row';
-    el.innerHTML='<b>'+esc(p.display_name)+' · '+esc(p.region)+' · '+esc(p.condition)+'</b><small>شناسهٔ یکتا: '+esc(p.user_id)+'<br>شمارهٔ خصوصی: '+esc(p.phone_private||'وارد نشده')+'<br>شناسهٔ پیام: '+esc(p.id)+'<br>'+esc(new Date(p.created_at).toLocaleString('fa-IR'))+'</small><p>'+esc(p.message)+'</p><button type="button" data-delete="'+esc(p.id)+'">حذف پیام</button>';
+    el.innerHTML='<b>'+esc(p.display_name)+' · '+esc(p.region)+' · '+esc(p.condition)+'</b><small>شناسهٔ یکتا: '+esc(p.user_id)+'<br>شمارهٔ خصوصی: '+esc(p.phone_private||'وارد نشده')+'<br>شناسهٔ پیام: '+esc(p.id)+'<br>گزارش کاربران: '+Number(p.reports_count||0)+'<br>'+esc(new Date(p.created_at).toLocaleString('fa-IR'))+'</small><p>'+esc(p.message)+'</p><button type="button" data-delete="'+esc(p.id)+'">حذف پیام</button>';
     root.append(el);
    });
    root.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('این پیام برای همه حذف شود؟'))return;try{await adminCall('delete',b.dataset.delete);status('v452AdminStatus','پیام حذف شد.');adminLoad();loadFeed()}catch(e){status('v452AdminStatus','حذف انجام نشد: '+e.message)}}));
