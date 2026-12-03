@@ -45,6 +45,16 @@
  const $=id=>document.getElementById(id);
  const ready=()=>!CFG.url.includes("YOUR-PROJECT")&&!CFG.anonKey.includes("YOUR_");
  const status=m=>$("status").textContent=m;
+ async function invokePublicFunction(name, body){
+  const response=await fetch(CFG.url+"/functions/v1/"+name,{
+   method:"POST",
+   headers:{apikey:CFG.anonKey,"Content-Type":"application/json"},
+   body:JSON.stringify(body)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data?.error)throw new Error(data?.error||("درخواست ناموفق بود ("+response.status+")."));
+  return data;
+ }
  let sb=null,requestId=null,currentEmail=null;
  const show=id=>$(id).classList.remove("hidden");
  const hide=id=>$(id).classList.add("hidden");
@@ -64,10 +74,9 @@
   currentEmail=$("email").value.trim().toLowerCase();
   status("در حال ثبت درخواست…");
   try{
-   const {data,error}=await sb.functions.invoke("request-email-verification",{body:{
+   const data=await invokePublicFunction("request-email-verification",{
     email:currentEmail,display_name:$("name").value.trim(),region:$("region").value.trim()
-   }});
-   if(error)throw error;if(data?.error)throw Error(data.error);
+   });
    requestId=data.request_id;hide("register");show("verify");
    status("درخواست ثبت شد. پس از اینکه مدیر کد را ایمیل کرد، آن را اینجا وارد کن.");
   }catch(e){status("خطا: "+e.message)}
@@ -77,8 +86,7 @@
   if(!requestId||!currentEmail){status("ابتدا درخواست ثبت‌نام را بفرست.");return}
   status("در حال بررسی کد…");
   try{
-   const {data,error}=await sb.functions.invoke("verify-email-code",{body:{request_id:requestId,email:currentEmail,code}});
-   if(error)throw error;if(data?.error)throw Error(data.error);
+   const data=await invokePublicFunction("verify-email-code",{request_id:requestId,email:currentEmail,code});
    const login=await sb.auth.signInWithPassword({email:data.email,password:data.bootstrap_password});
    if(login.error)throw login.error;
    // Do not store the bootstrap password. The persistent Supabase session is used for later Passkey registration.
