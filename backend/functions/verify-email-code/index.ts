@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
   const requestId = String(body.request_id || "");
   const email = String(body.email || "").trim().toLowerCase();
   const code = String(body.code || "").trim().toUpperCase();
-  if (!/^[0-9A-HJ-NP-Z]{6}$/.test(code) || !requestId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (!/^[1-9A-Z]{6}$/.test(code) || !requestId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return json({ error: "کد یا اطلاعات واردشده معتبر نیست." }, 400);
 
   const url = Deno.env.get("SUPABASE_URL")!;
