@@ -48,9 +48,6 @@ revoke all on public.community_likes from anon, authenticated;
 grant insert (post_id,user_id) on public.community_likes to authenticated;
 drop policy if exists "users like as themselves" on public.community_likes;
 create policy "users like as themselves" on public.community_likes for insert to authenticated with check (auth.uid() = user_id);
-drop policy if exists "users can read likes for counts" on public.community_likes;
-create policy "users can read likes for counts" on public.community_likes for select to anon, authenticated using (true);
-grant select (post_id) on public.community_likes to anon, authenticated;
 
 revoke all on public.community_flags from anon, authenticated;
 grant insert (post_id,user_id) on public.community_flags to authenticated;
@@ -70,3 +67,6 @@ grant select on public.community_feed to anon, authenticated;
 -- Add your own authenticated admin account only after creating it in Supabase Auth:
 -- insert into public.community_admins(user_id) values ('YOUR-AUTH-USER-UUID');
 -- Only this table's membership grants access to the private admin Edge Function.
+
+-- The Edge Function uses the service role only on the server side.
+grant all on public.community_posts, public.community_likes, public.community_flags, public.community_admins to service_role;
