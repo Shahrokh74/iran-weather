@@ -103,8 +103,8 @@ async function testRadar(){
   if(!frames.length)throw Error('فریم راداری موجود نیست');
   if(radarLayer)map.removeLayer(radarLayer);
   const f=frames[frames.length-1],host=j.host||'https://tilecache.rainviewer.com';
-  radarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{...tileOptions(),opacity:.72,maxNativeZoom:7,maxZoom:12,attribution:'Radar data'}).addTo(map);
-  countTiles(radarLayer);set('radar','رادار: فراداده دریافت شد ✓',true);
+  radarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{...tileOptions(),opacity:.72,maxNativeZoom:7,maxZoom:12,attribution:'Radar data'});
+  countTiles(radarLayer);radarLayer.addTo(map);set('radar','رادار: فراداده دریافت شد ✓',true);
   $('detail').textContent='فرادادهٔ رادار دریافت شد · '+frames.length+' فریم · زمان آخرین فریم: '+new Date(f.time*1000).toLocaleString('fa-IR');
  }catch(e){set('radar','رادار: ناموفق',false);$('detail').textContent='آزمایش رادار ناموفق: '+e.message}
  finally{$('testRadar').disabled=false}
