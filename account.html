@@ -49,7 +49,7 @@
  const show=id=>$(id).classList.remove("hidden");
  const hide=id=>$(id).classList.add("hidden");
  async function init(){
-  if(!ready()){status("پیکربندی Supabase هنوز انجام نشده است. راهنمای backend/v4.53-setup.md را دنبال کن.");return}
+  if(!ready()){status("پیکربندی Supabase هنوز انجام نشده است. راهنمای backend/v4.53-account-setup.md را دنبال کن.");return}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{experimental:{passkey:true}}});
   const {data:{session}}=await sb.auth.getSession();
   if(session)showSigned(session.user);
