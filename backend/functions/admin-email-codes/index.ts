@@ -16,7 +16,7 @@ function makeCode() {
   const bytes = new Uint8Array(1);
   while (out.length < 6) {
     crypto.getRandomValues(bytes);
-    if (bytes[0] < 252) out.push(alphabet[bytes[0] % alphabet.length]);
+    if (bytes[0] < 245) out.push(alphabet[bytes[0] % alphabet.length]);
   }
   return out.join("");
 }
