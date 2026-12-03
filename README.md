@@ -1,4 +1,4 @@
-# Shahrokh Weather<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/91ba3916-cf44-4e8c-9177-a5334b59766a" />
+# ™ Shahrokh Weather©
 
 
 وب‌سایت هواشناسی ایران با تمرکز بر نمایش ساده، کاربردی و دیداری وضعیت آب‌وهوا در شهرهای کشور.
