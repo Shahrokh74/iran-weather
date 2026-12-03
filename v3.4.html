@@ -567,8 +567,8 @@ document.getElementById('v34Pop').addEventListener('change',e=>{soundOn=e.target
 document.getElementById('soundToggle').addEventListener('click',()=>{document.getElementById('v34Pop').checked=soundOn});
 document.getElementById('v34WeatherSound').addEventListener('change',e=>{v34WeatherSound=e.target.checked;if(v34WeatherSound){if(lastWeatherData)v34SetSound(lastWeatherData,lastWeatherIndex||0)}else{v34StopSound();document.getElementById('v34SoundLabel').textContent='خاموش'}});
 document.getElementById('v34Volume').addEventListener('input',e=>{if(v34AmbientGain)v34AmbientGain.gain.value=Number(e.target.value)/100*({rain:.19,storm:.14,snow:.07,wind:.09,sun:.018,fog:.04,cloud:.07}[v34AmbientKind]||.07)});
-document.getElementById('v34RadarRefresh').addEventListener('click',refreshV34Radar);document.getElementById('v34MicroRefresh').addEventListener('click',loadV34Micro);
+setupV33Tabs();document.getElementById('v34RadarRefresh').addEventListener('click',refreshV34Radar);document.getElementById('v34MicroRefresh').addEventListener('click',loadV34Micro);
 const _v34OldUpdate=updateV2ForWeather;updateV2ForWeather=function(data,idx,lat,lon,label){_v34OldUpdate(data,idx,lat,lon,label);renderV34Next48(data,idx);if(v34WeatherSound)v34SetSound(data,idx)};
-setupV33Tabs();setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
+setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
 </script>
 </body></html>
