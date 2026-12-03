@@ -726,7 +726,7 @@ async function refreshV34Radar(){
   if(!frames.length)throw Error('فریم گذشته در دسترس نیست');
   const f=frames[frames.length-1],host=j.host||'https://tilecache.rainviewer.com';
   if(v34RadarLayer){v34RadarLayerControl?.removeLayer(v34RadarLayer);v34RadarMap.removeLayer(v34RadarLayer);}
-  v34RadarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'Radar © RainViewer · historical frames',maxNativeZoom:7,maxZoom:12});
+  v34RadarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · past radar frames',maxNativeZoom:7,maxZoom:12});
   v34RadarLayerControl?.addOverlay(v34RadarLayer,'🌧️ رادار بارش RainViewer');
   v34RadarLayer.addTo(v34RadarMap);
   if(st)st.textContent='آخرین فریم گذشته: '+new Date(f.time*1000).toLocaleTimeString('fa-IR')+' · '+frames.length+' فریم؛ nowcast آینده از این API دریافت نمی‌شود.';
@@ -855,7 +855,8 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
   byId('v450Health').innerHTML=[
    item('رده‌بندی تقریبی شاخص اروپا',aqiLabel(c.european_aqi),'بر پایهٔ EAQI مدل'),
    item('گردهٔ گیاهان',available.length?'داده موجود است':'داده موجود نیست',pollenText),
-   item('کیفیت هوای کلی',finite(c.european_aqi)?fmt(c.european_aqi,0)+' EAQI':'نامشخص','خروجی شبکهٔ مدل؛ نه ایستگاه سنجش محلی')
+   item('کیفیت هوای کلی',finite(c.european_aqi)?fmt(c.european_aqi,0)+' EAQI':'نامشخص','خروجی شبکهٔ مدل؛ نه ایستگاه سنجش محلی'),
+   item('شاخص UV',fmt((data.hourly?.uv_index||[])[0]),'شاخص فرابنفش مدل')
   ].join('');
   setText('v450AirStatus','زمان داده: '+(c.time||'—')+' · منبع: Open-Meteo Air Quality');
  }
@@ -871,7 +872,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
   byId('v450ModelAlerts').innerHTML=alerts.join('');
  }
  function renderLifestyle(weather,air){
-  const c=weather.current||{},h=weather.hourly||{},aq=air?.current||{},maxP=Math.max(0,...(h.precipitation_probability||[]).slice(0,24).map(x=>Number(x)||0)),maxG=Math.max(0,...(h.wind_gusts_10m||[]).slice(0,24).map(x=>Number(x)||0)),vis=(h.visibility||[]).slice(0,24).map(Number).filter(Number.isFinite),minVis=vis.length?Math.min(...vis):NaN,uv=Number(aq.uv_index),aqi=Number(aq.european_aqi),hum=Number(c.relative_humidity_2m),temp=Number(c.temperature_2m);
+  const c=weather.current||{},h=weather.hourly||{},aq=air?.current||{},maxP=Math.max(0,...(h.precipitation_probability||[]).slice(0,24).map(x=>Number(x)||0)),maxG=Math.max(0,...(h.wind_gusts_10m||[]).slice(0,24).map(x=>Number(x)||0)),vis=(h.visibility||[]).slice(0,24).map(Number).filter(Number.isFinite),minVis=vis.length?Math.min(...vis):NaN,uv=Number((air?.hourly?.uv_index||[])[0]),aqi=Number(aq.european_aqi),hum=Number(c.relative_humidity_2m),temp=Number(c.temperature_2m);
   const act=[
    item('برنامه‌ریزی فضای باز',finite(aqi)&&aqi>80?'کیفیت هوا نامطلوب':maxP>=60?'احتمال بارش بالا':maxG>=45?'باد نسبتاً شدید':'شاخص هواشناسی ویژه‌ای دیده نشد','بر پایهٔ AQI، احتمال بارش و تندباد مدل'),
    item('خشک‌شدن لباس در فضای باز',maxP>=40?'احتمال بارش؛ مناسب نیست':hum>=80?'رطوبت بالا؛ روند خشک‌شدن کندتر':'بر اساس رطوبت و بارش، شرایط بهتر است','رطوبت فعلی: '+fmt(hum,0)+'٪ · بیشینهٔ احتمال بارش: '+fmt(maxP,0)+'٪'),
@@ -897,7 +898,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
    current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl',
    hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,visibility,wind_speed_10m,wind_gusts_10m,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_moisture_0_to_1cm,et0_fao_evapotranspiration',
    daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,et0_fao_evapotranspiration'};
-  const airParams={latitude:p.lat,longitude:p.lon,timezone:'auto',forecast_days:2,current:'us_aqi,european_aqi,pm2_5,pm10,dust,aerosol_optical_depth,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone',hourly:'alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen'};
+  const airParams={latitude:p.lat,longitude:p.lon,timezone:'auto',forecast_days:2,current:'us_aqi,european_aqi,pm2_5,pm10,dust,aerosol_optical_depth,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone',hourly:'uv_index,uv_index_clear_sky,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen'};
   try{
    const [wr,ar]=await Promise.allSettled([getJSON('https://api.open-meteo.com/v1/forecast',forecastParams),getJSON('https://air-quality-api.open-meteo.com/v1/air-quality',airParams)]);
    if(wr.status==='fulfilled'){selectedWeather=wr.value;renderModelAlerts(selectedWeather);renderLifestyle(selectedWeather,ar.status==='fulfilled'?ar.value:null);setText('v450HazardsStatus','نقطه: '+p.label+' · زمان داده: '+(selectedWeather.current?.time||'—')+' · Open-Meteo Forecast')}
@@ -920,7 +921,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
   const points=roadPoints.concat(mountainPoints),params={latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),elevation:points.map(p=>p.elevation).join(','),timezone:'auto',forecast_days:2,
    current:'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',
    hourly:'visibility,precipitation_probability,snowfall,snow_depth,wind_gusts_10m',
-   daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max,snowfall_sum,snow_depth_max,wind_gusts_10m_max'};
+   daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max'};
   setText('v450HazardsStatus','در حال دریافت پیش‌بینی نقاط جاده‌ای و کوهستانی…');
   try{const raw=await getJSON('https://api.open-meteo.com/v1/forecast',params),rows=multiRows(raw,points.length);renderPointRows('v450Roads',roadPoints,rows.slice(0,roadPoints.length),'road');renderPointRows('v450Mountains',mountainPoints,rows.slice(roadPoints.length),'mountain');}
   catch(e){setText('v450Roads','دادهٔ نقاط جاده‌ای دریافت نشد: '+e.message);setText('v450Mountains','دادهٔ نقاط کوهستانی دریافت نشد: '+e.message)}
@@ -993,7 +994,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
  function toggleLayerControl(mapObject,buttonId){
   const b=byId(buttonId);if(!mapObject||!b)return;
   const control=mapObject.getContainer().querySelector('.leaflet-control-layers');
-  if(!control){setText(buttonId,'کنترل لایه‌ها هنوز آماده نیست.');return}
+  if(!control){setText(buttonId==='mapLayersBtn'?'mapStatus':'v34RadarStatus','کنترل لایه‌ها هنوز آماده نیست.');return}
   const open=control.classList.toggle('leaflet-control-layers-expanded');b.setAttribute('aria-expanded',String(open));
  }
  function bind(){
