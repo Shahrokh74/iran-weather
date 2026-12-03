@@ -32,7 +32,14 @@ Deno.serve(async (req) => {
       .select("id,user_id,display_name,region,phone_private,condition,message,created_at")
       .order("created_at", { ascending: false }).limit(200);
     if (error) return json({ error: error.message }, 500);
-    return json({ posts: data || [] });
+    const posts = data || [];
+    const ids = posts.map((p) => p.id);
+    const { data: flags } = ids.length
+      ? await adminClient.from("community_flags").select("post_id").in("post_id", ids)
+      : { data: [] };
+    const flagCounts = new Map<string, number>();
+    for (const f of flags || []) flagCounts.set(f.post_id, (flagCounts.get(f.post_id) || 0) + 1);
+    return json({ posts: posts.map((p) => ({ ...p, reports_count: flagCounts.get(p.id) || 0 })) });
   }
   if (body.action === "delete" && body.post_id) {
     const { error } = await adminClient.from("community_posts").delete().eq("id", body.post_id);
