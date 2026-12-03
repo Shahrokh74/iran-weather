@@ -977,7 +977,7 @@ setupV2();initMap();loadCityWeatherOnMap();load();setTimeout(initV34Radar,700);
    hourly:'visibility,precipitation_probability,snowfall,snow_depth,wind_gusts_10m',
    daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max'};
   setText('v450HazardsStatus','در حال دریافت پیش‌بینی نقاط جاده‌ای و کوهستانی…');
-  try{const raw=await getJSON('https://api.open-meteo.com/v1/forecast',params),rows=multiRows(raw,points.length);renderPointRows('v450Roads',roadPoints,rows.slice(0,roadPoints.length),'road');renderPointRows('v450Mountains',mountainPoints,rows.slice(roadPoints.length),'mountain');}
+  try{const raw=await getJSON('https://api.open-meteo.com/v1/forecast',params),rows=multiRows(raw,points.length);renderPointRows('v450Roads',roadPoints,rows.slice(0,roadPoints.length),'road');renderPointRows('v450MountainQuickList',mountainPoints,rows.slice(roadPoints.length),'mountain');}
   catch(e){setText('v450Roads','دادهٔ نقاط جاده‌ای دریافت نشد: '+e.message);setText('v450Mountains','دادهٔ نقاط کوهستانی دریافت نشد: '+e.message)}
  }
  async function loadSea(){
