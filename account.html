@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حساب کاربری | Shahrokh Weather</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#24566c,#0b1722 60%);color:#eff9ff;padding:20px;display:grid;place-items:center}.wrap{width:min(100%,520px)}.card{background:#142b3ceF;border:1px solid #ffffff25;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0005}h1{font-size:23px}p{font-size:13px;line-height:2;color:#c3d9e5}label{display:block;margin-top:12px;font-size:13px}input{width:100%;padding:12px;margin-top:6px;border:1px solid #ffffff30;border-radius:11px;background:#0c2030;color:white;font:inherit}button{font:inherit;padding:11px 15px;border-radius:11px;border:1px solid #6fe0ba66;background:#167a67;color:white;cursor:pointer;margin:8px 4px 0 0}.secondary{background:#314b60}.status{margin-top:12px;padding:11px;border-radius:10px;background:#ffffff0d;white-space:pre-wrap;font-size:13px;line-height:1.9}.hidden{display:none!important}.step{border-top:1px solid #ffffff20;padding-top:12px;margin-top:14px}.note{font-size:11px;color:#a9c1d0}
+</style></head><body><main class="wrap"><section class="card">
+<h1>🌦️ حساب Shahrokh Weather</h1>
+<p>برای ثبت‌نام، نام نمایشی، ایمیل و منطقهٔ تقریبی را وارد کن. درخواست برای مدیر فرستاده می‌شود؛ مدیر کد را دستی به ایمیلت می‌فرستد. پس از تأیید، Passkey بساز تا دفعات بعد بدون کد وارد شوی.</p>
+<div id="register">
+<h3>۱. درخواست ثبت‌نام</h3>
+<label>نام نمایشی</label><input id="name" maxlength="40" autocomplete="nickname" placeholder="نامی که دیگران می‌بینند">
+<label>ایمیل</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com">
+<label>منطقهٔ تقریبی</label><input id="region" maxlength="70" placeholder="مثلاً مشهد، خراسان رضوی">
+<button id="request">ارسال درخواست به مدیر</button>
+</div>
+<div id="verify" class="step hidden">
+<h3>۲. واردکردن کد مدیر</h3>
+<label>کد ۶ کاراکتری</label><input id="code" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" placeholder="مثلاً 7K2P9A" dir="ltr">
+<button id="verifyBtn">تأیید کد و ساخت حساب</button>
+</div>
+<div id="passkey" class="step hidden">
+<h3>۳. ساخت Passkey</h3>
+<p>دستگاه از تو می‌خواهد با اثر انگشت، تشخیص چهره یا PIN دستگاه هویتت را تأیید کنی. این اطلاعات به سایت ارسال نمی‌شوند.</p>
+<button id="registerPasskey">ساخت Passkey</button>
+<button id="later" class="secondary">بعداً انجام می‌دهم</button>
+</div>
+<div id="signin" class="step">
+<h3>ورود با Passkey</h3>
+<p>اگر قبلاً حساب ساخته‌ای، بدون ایمیل و کد می‌توانی با Passkey وارد شوی.</p>
+<button id="passkeyLogin">ورود با Passkey</button>
+</div>
+<div id="signed" class="step hidden">
+<h3>حساب فعال است <span>✓</span></h3>
+<p id="who"></p><button id="goHome">رفتن به سایت</button><button id="logout" class="secondary">خروج از حساب</button>
+</div>
+<div class="status" id="status" aria-live="polite">برای شروع، درخواست ثبت‌نام را بفرست.</div>
+<p class="note">Passkey در Supabase فعلاً قابلیت آزمایشی است و باید در Authentication → Passkeys فعال شود. از دستگاه یا مرورگر پشتیبانی‌شده و HTTPS استفاده کن.</p>
+</section></main>
+<script>
+(()=>{
+ const CFG={url:"https://YOUR-PROJECT.supabase.co",anonKey:"YOUR_SUPABASE_ANON_KEY"};
+ const $=id=>document.getElementById(id);
+ const ready=()=>!CFG.url.includes("YOUR-PROJECT")&&!CFG.anonKey.includes("YOUR_");
+ const status=m=>$("status").textContent=m;
+ let sb=null,requestId=null,currentEmail=null;
+ const show=id=>$(id).classList.remove("hidden");
+ const hide=id=>$(id).classList.add("hidden");
+ async function init(){
+  if(!ready()){status("پیکربندی Supabase هنوز انجام نشده است. راهنمای backend/v4.53-setup.md را دنبال کن.");return}
+  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{experimental:{passkey:true}}});
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)showSigned(session.user);
+  sb.auth.onAuthStateChange((_event,session)=>{if(session)showSigned(session.user)});
+ }
+ function showSigned(user){
+  hide("register");hide("verify");hide("passkey");hide("signin");show("signed");
+  $("who").textContent="واردشده با حساب "+(user.email||"کاربر");
+ }
+ $("request").onclick=async()=>{
+  if(!sb){status("اتصال پایگاه داده هنوز پیکربندی نشده است.");return}
+  currentEmail=$("email").value.trim().toLowerCase();
+  status("در حال ثبت درخواست…");
+  try{
+   const {data,error}=await sb.functions.invoke("request-email-verification",{body:{
+    email:currentEmail,display_name:$("name").value.trim(),region:$("region").value.trim()
+   }});
+   if(error)throw error;if(data?.error)throw Error(data.error);
+   requestId=data.request_id;hide("register");show("verify");
+   status("درخواست ثبت شد. پس از اینکه مدیر کد را ایمیل کرد، آن را اینجا وارد کن.");
+  }catch(e){status("خطا: "+e.message)}
+ };
+ $("verifyBtn").onclick=async()=>{
+  const code=$("code").value.trim().toUpperCase();
+  if(!requestId||!currentEmail){status("ابتدا درخواست ثبت‌نام را بفرست.");return}
+  status("در حال بررسی کد…");
+  try{
+   const {data,error}=await sb.functions.invoke("verify-email-code",{body:{request_id:requestId,email:currentEmail,code}});
+   if(error)throw error;if(data?.error)throw Error(data.error);
+   const login=await sb.auth.signInWithPassword({email:data.email,password:data.bootstrap_password});
+   if(login.error)throw login.error;
+   // Do not store the bootstrap password. The persistent Supabase session is used for later Passkey registration.
+   show("passkey");hide("verify");status("ایمیل تأیید شد و حساب ساخته شد. حالا Passkey را ثبت کن.");
+  }catch(e){status("تأیید انجام نشد: "+e.message)}
+ };
+ $("registerPasskey").onclick=async()=>{
+  try{
+   const {data,error}=await sb.auth.registerPasskey();
+   if(error)throw error;
+   status("Passkey با موفقیت ثبت شد. دفعات بعد می‌توانی بدون کد وارد شوی.");
+   const {data:{user}}=await sb.auth.getUser();if(user)showSigned(user);
+  }catch(e){status("ثبت Passkey انجام نشد: "+e.message+" اگر دستگاه پشتیبانی می‌کند، دوباره تلاش کن.")}
+ };
+ $("later").onclick=()=>status("حساب ساخته شده و نشست فعلی فعال است؛ برای ورود بعدی هنوز باید Passkey را ثبت کنی.");
+ $("passkeyLogin").onclick=async()=>{
+  if(!sb){status("اتصال پایگاه داده هنوز پیکربندی نشده است.");return}
+  try{const {data,error}=await sb.auth.signInWithPasskey();if(error)throw error;showSigned(data.user);status("با Passkey وارد شدی.")}catch(e){status("ورود انجام نشد: "+e.message)}
+ };
+ $("logout").onclick=async()=>{await sb.auth.signOut();hide("signed");show("register");show("signin");status("از حساب خارج شدی.")};
+ $("goHome").onclick=()=>location.href="./";
+ init();
+})();
+</script></body></html>
