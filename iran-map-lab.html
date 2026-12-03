@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shahrokh Weather · Iran Map Lab</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111d;color:#eef6ff;font:14px Tahoma,Arial,sans-serif}
+header{padding:18px;background:#102338;border-bottom:1px solid #34516a}h1{font-size:20px;margin:0 0 8px}p{line-height:1.9;margin:6px 0;color:#c7d7e5}
+main{max-width:1100px;margin:auto;padding:14px}.status{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pill{background:#152c40;border:1px solid #36546c;border-radius:12px;padding:8px 11px;font-size:12px}.ok{color:#7df0b2}.bad{color:#ff9e9e}
+#map{height:min(68vh,650px);min-height:390px;border:1px solid #39556d;border-radius:16px;background:#000;overflow:hidden}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button{border:0;border-radius:10px;padding:10px 13px;background:#54d7a1;color:#09251c;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}.note{font-size:12px;color:#a9bdcd;margin-top:12px}
+.leaflet-container{background:#000}.leaflet-control-attribution{font-size:9px}
+</style></head>
+<body>
+<header><h1>🗺️ آزمایشگاه نقشهٔ ایران · Shahrokh Weather</h1>
+<p>نسخهٔ آزمایشی مستقل؛ هیچ‌کدام از نسخه‌های پایدار سایت را تغییر نمی‌دهد. بیرون مرز ایران سیاه می‌شود و لایه‌های کاشی به محدودهٔ مرزی محدود می‌شوند.</p></header>
+<main>
+<div class="status">
+ <span class="pill" id="boundary">مرز ایران: در حال دریافت…</span>
+ <span class="pill" id="base">نقشهٔ پایه: آماده‌سازی…</span>
+ <span class="pill" id="radar">رادار: آزمایش نشده</span>
+ <span class="pill" id="rain">پیش‌بینی بارش: آزمایش نشده</span>
+ <span class="pill" id="traffic">درخواست کاشی: ۰</span>
+</div>
+<div class="actions">
+ <button id="testRadar">آزمایش لایهٔ رادار</button>
+ <button id="testRain">آزمایش پیش‌بینی بارش ایران</button>
+ <button id="fit">نمایش کامل ایران</button>
+</div>
+<div id="map" aria-label="نقشه آزمایشی ایران"></div>
+<p class="note">مرز کشور از geoBoundaries (GB Open، سطح ADM0) دریافت می‌شود؛ منبع پایهٔ مرز در رکورد فعلی Natural Earth و سال مرجع ۲۰۰۹ است. این خط مرزی برای نمایش نقشه است و مرجع حقوقی تعیین مرز نیست. © OpenStreetMap contributors · Tiles © Esri · مرز: geoBoundaries</p>
+<p class="note" id="detail">آزمایش در انتظار بارگذاری مرز است.</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Leaflet/Leaflet.heat@gh-pages/dist/leaflet-heat.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const set=(id,msg,ok)=>{$(id).textContent=msg;$(id).className='pill '+(ok===true?'ok':ok===false?'bad':'')};
+const map=L.map('map',{center:[32.4,53.7],zoom:5,scrollWheelZoom:true,zoomControl:true});
+map.createPane('iranMaskPane');map.getPane('iranMaskPane').style.zIndex=650;
+map.createPane('iranBorderPane');map.getPane('iranBorderPane').style.zIndex=660;
+map.getPane('iranMaskPane').style.pointerEvents='none';map.getPane('iranBorderPane').style.pointerEvents='none';
+let boundaryLayer=null,maskLayer=null,street=null,satellite=null,radarLayer=null,rainLayer=null,iranGeo=null,iranBounds=null,tileRequests=0;
+function countTiles(layer){layer.on('tileloadstart',()=>{tileRequests++;$('traffic').textContent='درخواست کاشی: '+tileRequests});}
+function ringsFromGeo(g){
+ const out=[];
+ function add(poly){if(poly&&poly.length)out.push(poly[0].map(p=>[p[1],p[0]]))}
+ if(g.type==='Polygon')add(g.coordinates);
+ else if(g.type==='MultiPolygon')g.coordinates.forEach(add);
+ return out;
+}
+function pointInRing(point,ring){
+ const x=point[1],y=point[0];let inside=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+  const hit=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi);
+  if(hit)inside=!inside;
+ }
+ return inside;
+}
+function insideIran(lat,lon){
+ const g=iranGeo?.geometry;if(!g)return false;
+ const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ return polys.some(poly=>pointInRing([lon,lat],poly[0])&&!poly.slice(1).some(r=>pointInRing([lon,lat],r)));
+}
+function tileOptions(){return {bounds:iranBounds,noWrap:true,keepBuffer:1,updateWhenIdle:true,updateWhenZooming:false};}
+async function loadBoundary(){
+ try{
+  const metaRes=await fetch('https://www.geoboundaries.org/api/current/gbOpen/IRN/ADM0/',{cache:'force-cache'});
+  if(!metaRes.ok)throw Error('metadata HTTP '+metaRes.status);
+  const meta=await metaRes.json();
+  const url=meta.simplifiedGeometryGeoJSON||meta.gjDownloadURL;
+  const geoRes=await fetch(url,{cache:'force-cache'});
+  if(!geoRes.ok)throw Error('GeoJSON HTTP '+geoRes.status);
+  const data=await geoRes.json();iranGeo=data.features?.[0]||data;
+  if(!iranGeo.geometry)throw Error('ساختار GeoJSON نامعتبر است');
+  boundaryLayer=L.geoJSON(iranGeo,{pane:'iranBorderPane',style:{color:'#ffe18a',weight:2.4,opacity:1,fill:false,interactive:false}}).addTo(map);
+  iranBounds=boundaryLayer.getBounds();
+  const outer=[[-85,-180],[-85,180],[85,180],[85,-180]];
+  const holes=ringsFromGeo(iranGeo.geometry);
+  maskLayer=L.polygon([outer,...holes],{pane:'iranMaskPane',stroke:false,fill:true,fillColor:'#000000',fillOpacity:1,fillRule:'evenodd',interactive:false}).addTo(map);
+  const baseOpts=tileOptions();
+  street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{...baseOpts,maxZoom:18,attribution:'© OpenStreetMap contributors'});
+  satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{...baseOpts,maxZoom:18,attribution:'Tiles © Esri'});
+  countTiles(street);countTiles(satellite);street.addTo(map);
+  L.control.layers({'نقشه خیابانی':street,'ماهواره‌ای':satellite},{},{position:'topright'}).addTo(map);
+  map.fitBounds(iranBounds.pad(.12));
+  set('boundary','مرز ایران: دریافت شد ✓',true);set('base','نقشهٔ پایه: آماده ✓',true);
+  $('detail').textContent='مرز بارگذاری شد · '+holes.length+' بخش هندسی · محدودهٔ درخواست کاشی به کادر مرزی محدود شده است.';
+ }catch(e){set('boundary','مرز ایران: ناموفق',false);$('detail').textContent='خطا در دریافت مرز: '+e.message+' · ممکن است سرویس مرز یا دسترسی شبکه در دسترس نباشد.';console.error(e)}
+}
+async function testRadar(){
+ $('testRadar').disabled=true;set('radar','رادار: در حال آزمایش…');
+ try{
+  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json(),frames=[...(j.radar?.past||[]),...(j.radar?.nowcast||[])];
+  if(!frames.length)throw Error('فریم راداری موجود نیست');
+  if(radarLayer)map.removeLayer(radarLayer);
+  const f=frames[frames.length-1],host=j.host||'https://tilecache.rainviewer.com';
+  radarLayer=L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{...tileOptions(),opacity:.72,maxNativeZoom:7,maxZoom:12,attribution:'Radar data'}).addTo(map);
+  countTiles(radarLayer);set('radar','رادار: فراداده دریافت شد ✓',true);
+  $('detail').textContent='فرادادهٔ رادار دریافت شد · '+frames.length+' فریم · زمان آخرین فریم: '+new Date(f.time*1000).toLocaleString('fa-IR');
+ }catch(e){set('radar','رادار: ناموفق',false);$('detail').textContent='آزمایش رادار ناموفق: '+e.message}
+ finally{$('testRadar').disabled=false}
+}
+async function testRain(){
+ $('testRain').disabled=true;set('rain','پیش‌بینی بارش: در حال آزمایش…');
+ try{
+  if(!iranGeo)throw Error('ابتدا مرز ایران باید بارگذاری شود');
+  const pts=[];
+  for(let lat=25;lat<=39;lat+=2)for(let lon=44;lon<=63;lon+=2)if(insideIran(lat,lon))pts.push([lat,lon]);
+  if(!pts.length)throw Error('نقطه‌ای داخل مرز پیدا نشد');
+  const lat=pts.map(p=>p[0]).join(','),lon=pts.map(p=>p[1]).join(',');
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation&forecast_days=2&timezone=Asia%2FTehran';
+  const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  const raw=await r.json(),rows=Array.isArray(raw)?raw:[raw];
+  const vals=[];rows.forEach((d,i)=>{const v=Number(d.hourly?.precipitation?.[0]||0);if(v>=.05)vals.push([pts[i][0],pts[i][1],Math.min(1,v/10)])});
+  if(rainLayer)map.removeLayer(rainLayer);
+  rainLayer=L.heatLayer(vals,{radius:28,blur:22,maxZoom:8,max:1,minOpacity:.3}).addTo(map);
+  set('rain','پیش‌بینی بارش: پاسخ معتبر ✓',true);
+  $('detail').textContent='دادهٔ واقعی Open-Meteo دریافت شد · '+pts.length+' نقطه داخل مرز ایران · '+vals.length+' نقطه دارای بارش در ساعت نخست. این لایه برآورد مدل است، نه مشاهدهٔ ایستگاه.';
+ }catch(e){set('rain','پیش‌بینی بارش: ناموفق',false);$('detail').textContent='آزمایش بارش ناموفق: '+e.message}
+ finally{$('testRain').disabled=false}
+}
+$('testRadar').addEventListener('click',testRadar);$('testRain').addEventListener('click',testRain);
+$('fit').addEventListener('click',()=>{if(iranBounds)map.fitBounds(iranBounds.pad(.12))});
+loadBoundary();
+})();
+</script>
+</body></html>
