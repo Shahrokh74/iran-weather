@@ -68,6 +68,7 @@
  function showSigned(user){
   hide("register");hide("verify");hide("passkey");hide("signin");show("signed");
   $("who").textContent="واردشده با حساب "+(user.email||"کاربر");
+  status("نشست ورود فعال است. این ایمیل از قبل در Supabase وارد شده؛ برای ثبت‌نام دوباره با همین ایمیل درخواست تازه نساز. اگر این حساب متعلق به خودت است، از «رفتن به سایت» استفاده کن. برای آزمایش ثبت‌نام کاربر تازه، ابتدا خارج شو و از ایمیل دیگری استفاده کن.");
  }
  $("request").onclick=async()=>{
   if(!sb){status("اتصال پایگاه داده هنوز پیکربندی نشده است.");return}
