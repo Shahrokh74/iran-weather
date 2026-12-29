@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="SQZAEE2Brrg3aW9rtfbgWLYSaSe-_a8z61V19wmhjiI" />
-<title>Shahrokh Weather V4.52 | مرکز هوشمند آب‌وهوای ایران</title>
+<meta name="description" content="شاهرخ ودر؛ پیش‌بینی زنده، نقشه و ابزارهای هوشمند آب‌وهوای شهرهای ایران بر پایهٔ داده‌های Open-Meteo."><meta name="theme-color" content="#102b25"><title>Shahrokh Weather V4.53 | مرکز هوشمند آب‌وهوای ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
@@ -222,11 +222,81 @@ body.v450-light .v450-favorites{background:#ffffffc9;border-color:#cbdce5;color:
 <style>
 .v452-admin-row b{display:block}.v452-admin-row small{display:block;line-height:1.9;color:#ffe7c0}.v452-mountain-hour{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.v452-mountain-hour>div{padding:9px 5px;text-align:center;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1e;font-size:11px}.v452-mountain-hour b{display:block;font-size:14px;margin:4px 0}@media(max-width:600px){.v452-mountain-hour{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="v453-design-system">
+/* V4.53 — design-system pass: preserve the green glass identity, improve hierarchy and usability. */
+:root{
+ --sw-ink:#f5fff9;--sw-muted:#d8ebe1;--sw-green:#42df9b;
+ --sw-glass:rgba(8,35,29,.62);--sw-glass-soft:rgba(255,255,255,.105);
+ --sw-stroke:rgba(190,255,222,.2);--sw-shadow:0 18px 48px rgba(0,12,9,.22);
+ --sw-radius:22px;--sw-focus:#b7ffdc;
+}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{color:var(--sw-ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+.wrap{width:min(96vw,1440px);padding:clamp(10px,2vw,24px)}
+.panel{background:linear-gradient(145deg,rgba(8,35,29,.66),rgba(8,25,37,.58));border-color:var(--sw-stroke);box-shadow:var(--sw-shadow)}
+header{padding:clamp(8px,1.5vw,18px) 8px 14px}
+h1{letter-spacing:-.035em;line-height:1.35}
+h2,h3{line-height:1.55;letter-spacing:-.015em}
+.sub,.v2Lead,.v2Muted,.mapHint,.note{color:var(--sw-muted)}
+.infoCard,.chartCard,.v2Card,.v2Section,.day,.hour,.mapPanel,.v450-card,.v450-shell,.v34-toolcard,.v33-feature,.v35-intro,.v35-how{
+ border-color:var(--sw-stroke);
+}
+.infoCard,.chartCard,.v2Card,.day,.hour,.v33-feature{
+ background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.065));
+ box-shadow:0 8px 24px rgba(0,12,9,.10);
+ transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+@media(hover:hover){
+ .infoCard:hover,.chartCard:hover,.v2Card:hover,.day:hover,.hour:hover,.v33-feature:hover{
+  transform:translateY(-2px);border-color:rgba(135,255,193,.48);box-shadow:0 13px 30px rgba(0,12,9,.17)
+ }
+}
+button{min-height:44px;touch-action:manipulation;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+ outline:3px solid var(--sw-focus);outline-offset:3px
+}
+select,input{min-height:44px;border-color:rgba(220,255,235,.28);background-color:rgba(255,255,255,.12)}
+select option{background:#17352d;color:#f5fff9}
+a{color:#a8f6cf;text-underline-offset:3px}
+a:hover{color:#d6ffe8}
+.chip,.v2Pill{border-color:rgba(190,255,222,.22);background:rgba(255,255,255,.10)}
+.now{background:linear-gradient(120deg,rgba(255,255,255,.13),rgba(255,255,255,.07));border-color:var(--sw-stroke)}
+.temp{font-variant-numeric:tabular-nums;letter-spacing:-.055em}
+.v2Section,.mapPanel,.v450-card,.v34-toolcard{border-radius:var(--sw-radius);box-shadow:0 10px 28px rgba(0,12,9,.12)}
+.hourly,.v450-list,.v450-table-wrap{scrollbar-color:rgba(125,235,177,.55) rgba(255,255,255,.08);scrollbar-width:thin}
+canvas{max-width:100%}
+img{max-width:100%}
+:target{scroll-margin-top:20px}
+@media(max-width:760px){
+ .wrap{width:100%;padding:8px;margin:6px auto}
+ .panel{padding:clamp(12px,3vw,17px);border-radius:19px}
+ .controls{gap:8px}
+ .now{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .city{font-size:clamp(18px,5vw,23px)}
+ .temp{font-size:clamp(38px,12vw,58px)}
+ .mapFrame{height:min(62vh,420px);min-height:280px}
+ .extraGrid,.chartGrid,.v2Grid{gap:9px}
+ button{padding:10px 12px}
+}
+@media(max-width:420px){
+ .controls{grid-template-columns:1fr}
+ .controls>*:last-child{grid-column:auto}
+ .now{grid-template-columns:1fr;text-align:center}
+ .meta{justify-content:center}
+ .hour{min-width:82px}
+ .days{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
 </head>
 <body>
 <div id="sky" class="cloudy"></div><div id="weatherFx"></div><button type="button" class="v34-gear" id="v34Gear">⚙️</button><aside class="v34-settings" id="v34Settings"><h3>⚙️ تنظیمات صدا</h3><div class="v34-setting"><label for="v34Pop">صدای Pop دکمه‌ها</label><input id="v34Pop" type="checkbox" checked></div><div class="v34-setting"><label for="v34WeatherSound">صدای محیط متناسب با هوا</label><input id="v34WeatherSound" type="checkbox"></div><div class="v34-setting"><label for="v34Volume">بلندی صدا</label><input id="v34Volume" type="range" min="0" max="100" value="28"></div><b id="v34SoundLabel">صدای محیط خاموش</b><p class="v34-note">صداها به‌صورت ملایم در مرورگر ساخته می‌شوند. برای شروع صدا، گزینهٔ محیطی را روشن کن.</p></aside>
 <main class="wrap"><section class="panel">
-<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V4.52</span><small class="v35-copyright">©Shahrokh Weather™ V.4.52</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
+<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V4.53</span><small class="v35-copyright">©Shahrokh Weather™ V.4.53</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
 <div class="searchBox"><input id="citySearch" type="search" list="citySuggestions" autocomplete="off" placeholder="🔎 جست‌وجوی شهر به فارسی، مثل مشهد یا نیشابور" aria-label="جست‌وجوی شهر"><datalist id="citySuggestions"></datalist><div class="searchHelp" id="searchStatus">نام شهر را بنویس و از پیشنهادها انتخاب کن.</div></div>
 <div class="controls">
 <select id="city" aria-label="انتخاب شهر"></select>
