@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="SQZAEE2Brrg3aW9rtfbgWLYSaSe-_a8z61V19wmhjiI" />
-<meta name="description" content="شاهرخ ودر؛ پیش‌بینی زنده، نقشه و ابزارهای هوشمند آب‌وهوای شهرهای ایران بر پایهٔ داده‌های Open-Meteo."><meta name="theme-color" content="#102b25"><title>Shahrokh Weather V4.53 | مرکز هوشمند آب‌وهوای ایران</title>
+<meta name="description" content="شاهرخ ودر؛ پیش‌بینی زنده، نقشه و ابزارهای هوشمند آب‌وهوای شهرهای ایران بر پایهٔ داده‌های Open-Meteo."><meta name="theme-color" content="#102b25"><title>Shahrokh Weather V4.54 | مرکز هوشمند آب‌وهوای ایران</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
@@ -223,7 +223,7 @@ body.v450-light .v450-favorites{background:#ffffffc9;border-color:#cbdce5;color:
 .v452-admin-row b{display:block}.v452-admin-row small{display:block;line-height:1.9;color:#ffe7c0}.v452-mountain-hour{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.v452-mountain-hour>div{padding:9px 5px;text-align:center;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1e;font-size:11px}.v452-mountain-hour b{display:block;font-size:14px;margin:4px 0}@media(max-width:600px){.v452-mountain-hour{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style id="v453-design-system">
-/* V4.53 — design-system pass: preserve the green glass identity, improve hierarchy and usability. */
+/* V4.54 — design-system pass: preserve the green glass identity, improve hierarchy and usability. */
 :root{
  --sw-ink:#f5fff9;--sw-muted:#d8ebe1;--sw-green:#42df9b;
  --sw-glass:rgba(8,35,29,.62);--sw-glass-soft:rgba(255,255,255,.105);
@@ -292,11 +292,57 @@ img{max-width:100%}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 </style>
+<style id="v454-taste-guidelines">
+/* V4.54 — Taste direction: Iranian weather atlas, deep forest green, atmospheric sky, restrained mint accents.
+   Applied design principles: clear hierarchy, consistent spacing, responsive composition, visible focus, readable contrast. */
+:root{--sw-bg:#071b19;--sw-surface:rgba(9,35,31,.82);--sw-surface-2:rgba(18,53,46,.76);--sw-line:rgba(173,242,211,.22);--sw-accent:#55e3a6;--sw-accent-2:#b4f7d7;--sw-text:#f2fff8;--sw-muted:#c4ddd1;--sw-radius-lg:26px;--sw-radius-md:18px;--sw-elevation:0 18px 46px rgba(0,10,9,.24)}
+*{scroll-margin-top:16px}
+body{background-color:var(--sw-bg);color:var(--sw-text);line-height:1.72}
+#sky{filter:saturate(.92)}
+.wrap{width:min(100% - 24px,1460px);padding:clamp(10px,1.8vw,24px);margin-inline:auto}
+.wrap>.panel{border-radius:var(--sw-radius-lg);overflow:clip}
+header{display:grid;gap:7px;padding:clamp(15px,2.2vw,26px);border-bottom:1px solid var(--sw-line);background:linear-gradient(110deg,rgba(8,47,37,.55),rgba(10,30,39,.32))}
+header h1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:clamp(21px,3vw,31px);letter-spacing:-.04em}
+header h1 span{padding:3px 9px;border:1px solid var(--sw-line);border-radius:999px;background:#55e3a615}
+header .sub{max-width:70ch;font-size:clamp(11px,1.3vw,14px);line-height:1.9}
+.v33-nav{position:sticky;top:0;z-index:80;display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:10px 12px;background:rgba(5,24,22,.92);border-bottom:1px solid var(--sw-line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.v33-tab{flex:0 0 auto;min-height:42px;padding:9px 13px;border:1px solid transparent;border-radius:13px;background:rgba(255,255,255,.055);color:#e6fff2;font-size:12px;font-weight:650;white-space:nowrap}
+.v33-tab[aria-selected="true"]{background:linear-gradient(135deg,#167b59,#155344);border-color:#72e8b6a8;color:#fff;box-shadow:0 5px 18px #00a66a30}
+.v33-pane{min-width:0;padding:clamp(12px,2vw,22px)}
+.v33-pane.active{animation:sw-pane-in .28s ease both}
+@keyframes sw-pane-in{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+.v35-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(240px,.9fr);align-items:stretch;gap:0;overflow:hidden;border:1px solid var(--sw-line);border-radius:var(--sw-radius-lg);background:radial-gradient(ellipse at 12% 10%,#1b7251 0,transparent 52%),linear-gradient(135deg,#0c342b,#102c37 70%,#10232d);box-shadow:var(--sw-elevation)}
+.v35-hero>div{align-self:center;padding:clamp(20px,4vw,48px)}
+.v35-hero h2{max-width:17ch;margin:0 0 12px;font-size:clamp(26px,4.5vw,48px);line-height:1.35;letter-spacing:-.04em}
+.v35-hero p{max-width:55ch;margin:0;color:#d6eee2;font-size:clamp(13px,1.5vw,16px);line-height:2}
+.v35-hero img{width:100%;height:100%;min-height:290px;max-height:430px;object-fit:cover;mask-image:linear-gradient(90deg,transparent 0%,#000 26%);opacity:.88}
+.v35-hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.v35-hero-tags span{padding:7px 11px;border:1px solid #b5f7d344;border-radius:999px;background:#061f1a66;color:#eafff3;font-size:11px}
+.v35-intro,.v35-how{margin-top:16px;padding:clamp(16px,2.4vw,25px);border:1px solid var(--sw-line);border-radius:var(--sw-radius-md);background:linear-gradient(135deg,#0e382eaa,#0b2730aa)}
+.v35-intro h2,.v35-how h2{margin:0 0 7px;font-size:clamp(18px,2.4vw,24px)}
+.v35-intro p,.v35-how p{max-width:78ch;margin:0;color:var(--sw-muted);font-size:13px;line-height:2}
+.v35-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:15px}
+.v35-photo-grid article{min-width:0;overflow:hidden;border:1px solid var(--sw-line);border-radius:var(--sw-radius-md);background:linear-gradient(145deg,#ffffff12,#061e1a88);box-shadow:0 10px 28px #0002}
+.v35-photo-grid article img{display:block;width:100%;height:clamp(125px,16vw,205px);object-fit:cover}
+.v35-photo-grid article h3,.v35-photo-grid article p{margin-inline:15px}
+.v35-photo-grid article h3{margin-top:12px;margin-bottom:4px;font-size:15px}
+.v35-photo-grid article p{margin-top:0;margin-bottom:15px;color:var(--sw-muted);font-size:12px;line-height:1.9}
+.v35-visual-map{min-height:clamp(125px,16vw,205px);display:grid;place-content:center;gap:4px;text-align:center;background:radial-gradient(circle at 50% 40%,#278a65,#0b332d 66%);font-size:42px}
+.v35-visual-map span{font-size:14px;font-weight:750}.v35-visual-map small{font-size:11px;color:#c5f4dd}
+.panel,.v450-card,.v34-toolcard,.v415-card,.v35-intro,.v35-how,.v35-photo-grid article{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+button,.v33-tab,.v450-favorite-chip{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #baffdf!important;outline-offset:3px!important}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+img{max-width:100%}
+@media(max-width:760px){.v35-hero{grid-template-columns:1fr}.v35-hero>div{padding:23px}.v35-hero img{min-height:175px;max-height:220px;mask-image:linear-gradient(180deg,transparent 0%,#000 18%)}.v35-photo-grid{grid-template-columns:1fr 1fr}.v35-photo-grid article:last-child{grid-column:1/-1}.v35-photo-grid article:last-child .v35-visual-map{min-height:150px}}
+@media(max-width:480px){.wrap{width:100%;padding:7px}.wrap>.panel{border-radius:18px}.v33-pane{padding:9px}.v35-hero{border-radius:19px}.v35-hero>div{padding:19px}.v35-hero h2{font-size:29px}.v35-hero img{min-height:145px;max-height:170px}.v35-photo-grid{grid-template-columns:1fr}.v35-photo-grid article:last-child{grid-column:auto}.v35-photo-grid article img{height:170px}.v33-nav{padding:8px}.v33-tab{padding:8px 11px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.v33-pane.active{animation:none}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
 </head>
 <body>
 <div id="sky" class="cloudy"></div><div id="weatherFx"></div><button type="button" class="v34-gear" id="v34Gear">⚙️</button><aside class="v34-settings" id="v34Settings"><h3>⚙️ تنظیمات صدا</h3><div class="v34-setting"><label for="v34Pop">صدای Pop دکمه‌ها</label><input id="v34Pop" type="checkbox" checked></div><div class="v34-setting"><label for="v34WeatherSound">صدای محیط متناسب با هوا</label><input id="v34WeatherSound" type="checkbox"></div><div class="v34-setting"><label for="v34Volume">بلندی صدا</label><input id="v34Volume" type="range" min="0" max="100" value="28"></div><b id="v34SoundLabel">صدای محیط خاموش</b><p class="v34-note">صداها به‌صورت ملایم در مرورگر ساخته می‌شوند. برای شروع صدا، گزینهٔ محیطی را روشن کن.</p></aside>
 <main class="wrap"><section class="panel">
-<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V4.53</span><small class="v35-copyright">©Shahrokh Weather™ V.4.53</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
+<header><h1>Shahrokh Weather <span style="font-size:14px;color:#a6ffd0">V4.54</span><small class="v35-copyright">©Shahrokh Weather™ V.4.54</small></h1><div class="sub">مرکز هوشمند آب‌وهوای ایران · نقشه زنده، پیش‌بینی ۱۰ روزه و ابزارهای تعاملی</div></header>
 <div class="searchBox"><input id="citySearch" type="search" list="citySuggestions" autocomplete="off" placeholder="🔎 جست‌وجوی شهر به فارسی، مثل مشهد یا نیشابور" aria-label="جست‌وجوی شهر"><datalist id="citySuggestions"></datalist><div class="searchHelp" id="searchStatus">نام شهر را بنویس و از پیشنهادها انتخاب کن.</div></div>
 <div class="controls">
 <select id="city" aria-label="انتخاب شهر"></select>
